@@ -1159,7 +1159,7 @@ export default function AboutPageView({
                   {assignedFranchiseBrokers.map((brk) => (
                       <div key={brk.id} style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                         <img
-                          src={brk.photo}
+                          src={brk.avatarPhoto || brk.photo}
                           alt={brk.name}
                           onClick={() => onSelectBroker && onSelectBroker(brk)}
                           style={{

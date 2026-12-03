@@ -122,6 +122,7 @@ export const INITIAL_HIMALAYA_BROKERS = [
     "phone": "(514) 898-4898",
     "officePhone": "(514) 898-4898",
     "photo": "/DATA/COURTIERINFOSUP/147_courtierGrand.jpg",
+    "avatarPhoto": "/DATA/COURTIERINFOSUP/147_courtierPortrait.jpg",
     "city": "Montréal",
     "city_en": "Montreal",
     "address": "2000 av. McGill Collège, bureau 600, Montréal (QC) H3A 3H3",

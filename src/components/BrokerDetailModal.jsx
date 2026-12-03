@@ -99,7 +99,7 @@ export default function BrokerDetailModal({ broker, deals = [], t, onClose, onSe
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
               <img
-                src={broker.photo}
+                src={broker.avatarPhoto || broker.photo}
                 alt={broker.name}
                 style={{
                   width: '96px',

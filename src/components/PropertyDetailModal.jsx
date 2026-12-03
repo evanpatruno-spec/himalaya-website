@@ -281,6 +281,7 @@ export default function PropertyDetailModal({
   );
   const broker = {
     ...rawBroker,
+    photo: matchedRosterBroker?.avatarPhoto || matchedRosterBroker?.photo || rawBroker.photo,
     website: rawBroker.website || matchedRosterBroker?.website || ''
   };
 

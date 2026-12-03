@@ -230,9 +230,9 @@ export default function ContactView({
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          {selectedBroker.photo && (
+                          {(selectedBroker.avatarPhoto || selectedBroker.photo) && (
                             <img
-                              src={selectedBroker.photo}
+                              src={selectedBroker.avatarPhoto || selectedBroker.photo}
                               alt={selectedBroker.name}
                               style={{
                                 width: '38px',
