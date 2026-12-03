@@ -35,11 +35,11 @@ export default function FooterSection({
           >
             {/* Colonne 1 : Identité Himalaya */}
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', marginBottom: '18px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', marginBottom: '20px' }}>
                 <img
-                  src="/gx/himalaya-immobilier-logo.svg"
+                  src="/gx/himalaya-immobilier-logo-dark.svg"
                   alt="Himalaya"
-                  style={{ height: '76px', width: 'auto', display: 'block', cursor: 'pointer' }}
+                  style={{ height: '112px', width: 'auto', maxWidth: '100%', display: 'block', cursor: 'pointer' }}
                   onClick={() => navigateTo('home')}
                 />
               </div>
