@@ -6,9 +6,11 @@ import {
   Plus,
   Sparkles,
   FileSignature,
-  FolderDown,
+  FileText,
   Building2,
-  ArrowRight
+  ArrowRight,
+  HelpCircle,
+  Home
 } from 'lucide-react';
 import { dealBelongsToBroker } from '../../utils/prospectionBridge';
 
@@ -23,6 +25,7 @@ export default function CockpitTab({
   onOpenStudioForDeal,
   onStartNewPrivateListing,
   onOpenToolsSubTab,
+  onOpenHelp,
   onGoToTab,
   notify
 }) {
@@ -64,43 +67,116 @@ export default function CockpitTab({
 
   const quickActions = [
     {
-      icon: FolderDown,
-      title: 'Télécharger un document ou un logo',
-      desc: 'Contrats, formulaires, charte de pancartes et logos officiels.',
+      icon: FileText,
+      image: '/gx/portal/tile-documents.jpg',
+      fallbackImage: '/gx/partage.jpg',
+      title: 'Documents & Modèles',
+      desc: 'Contrats, pancartes, logos officiels et calculateurs',
       onClick: () => onGoToTab('docs')
     },
     {
       icon: Building2,
-      title: 'Ajouter une propriété privée ou à l’étranger',
-      desc: 'Publiez directement sur le site sans passer par Centris.',
+      image: '/gx/portal/tile-private-listing.jpg',
+      fallbackImage: '/gx/01/specialite3.jpg',
+      title: 'Ajouter une propriété privée',
+      desc: 'Publiez hors-Centris ou à l’étranger sans passer par Centris',
       onClick: () => (onStartNewPrivateListing ? onStartNewPrivateListing() : onGoToTab('properties'))
     },
     {
       icon: Sparkles,
-      title: 'Créer une affiche ou ma signature courriel',
-      desc: 'Images prêtes pour Facebook/LinkedIn et signature en 3 clics.',
+      image: '/gx/portal/tile-marketing-poster.jpg',
+      fallbackImage: '/gx/01/specialite1.jpg',
+      title: 'Créer une affiche pub',
+      desc: 'Visuels prêts pour Facebook, Instagram, LinkedIn et signature',
       onClick: () => (onOpenToolsSubTab ? onOpenToolsSubTab('studio') : onGoToTab('tools'))
     },
     {
       icon: FileSignature,
-      title: 'Préparer une entente de confidentialité (NDA)',
-      desc: 'Prête à imprimer ou enregistrer en PDF pour vos acheteurs.',
+      image: '/gx/portal/tile-nda-contract.jpg',
+      fallbackImage: '/gx/01/specialite6.jpg',
+      title: 'Créer une entente NDA',
+      desc: 'Entente de confidentialité pré-remplie prête à signer en PDF',
       onClick: () => onOpenNdaModal(null)
     }
   ];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '34px' }}>
-      {/* 1. QUE VOULEZ-VOUS FAIRE AUJOURD'HUI ? */}
-      <section>
-        <h2 className="serif-title" style={{ fontSize: '1.75rem', fontWeight: 600, marginBottom: '6px' }}>
-          Que voulez-vous faire aujourd’hui ?
-        </h2>
-        <p style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginBottom: '18px' }}>
-          Choisissez simplement l’action dont vous avez besoin ci-dessous.
-        </p>
+      {/* 1. HERO BANNER PANORAMIQUE CONCEPT 1 */}
+      <section className="portal-hero">
+        <img
+          src="/gx/portal/hero-waterfront.jpg"
+          alt="Propriété prestige Immobilier Himalaya"
+          onError={e => { e.target.src = '/gx/01/specialite2.jpg'; }}
+          className="portal-hero-bg"
+        />
+        <div className="portal-hero-overlay" />
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(245px, 1fr))', gap: '16px' }}>
+        <div className="portal-hero-content">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '22px', flexWrap: 'wrap' }}>
+            <img
+              src={broker?.photo || '/gx/00/defaut_courtier.jpg'}
+              alt={broker?.name || 'Courtier Himalaya'}
+              onError={e => { e.target.src = '/gx/00/defaut_courtier.jpg'; }}
+              className="portal-hero-avatar"
+            />
+            <div>
+              <div
+                style={{
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: 'var(--gold-light)',
+                  marginBottom: '6px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}
+              >
+                <Home size={13} color="var(--gold)" />
+                {isAdmin ? 'Direction • Immobilier Himalaya' : 'Courtier Immobilier Himalaya'}
+              </div>
+              <h1
+                className="serif-title"
+                style={{
+                  fontSize: 'clamp(1.7rem, 3vw, 2.45rem)',
+                  fontWeight: 600,
+                  color: '#ffffff',
+                  lineHeight: 1.12,
+                  textShadow: '0 4px 20px rgba(0, 0, 0, 0.65)',
+                  marginBottom: '6px'
+                }}
+              >
+                Bonjour, {broker?.name}
+              </h1>
+              <p
+                style={{
+                  fontSize: '0.96rem',
+                  color: 'rgba(255, 255, 255, 0.84)',
+                  textShadow: '0 2px 10px rgba(0, 0, 0, 0.7)'
+                }}
+              >
+                {isAdmin ? 'Direction • Courtier immobilier agréé' : 'Courtier immobilier agréé'}
+              </p>
+            </div>
+          </div>
+
+          {onOpenHelp && (
+            <button
+              type="button"
+              onClick={onOpenHelp}
+              className="portal-help-pill"
+            >
+              <HelpCircle size={17} /> Besoin d’aide ?
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* 2. GRILLE 2x2 DES TUILES PHOTO PRESTIGE */}
+      <section>
+        <div className="portal-action-grid">
           {quickActions.map((act, idx) => {
             const Icon = act.icon;
             return (
@@ -108,27 +184,54 @@ export default function CockpitTab({
                 key={idx}
                 type="button"
                 onClick={act.onClick}
-                style={{
-                  textAlign: 'left',
-                  background: 'var(--bg-card)',
-                  border: '1px solid var(--border-gold)',
-                  borderRadius: '12px',
-                  padding: '20px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '10px',
-                  transition: 'transform 0.18s ease, background 0.18s ease'
-                }}
+                className="portal-action-tile"
               >
-                <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(200,164,93,0.14)', border: '1px solid var(--border-gold)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon size={20} color="var(--gold)" />
+                <img
+                  src={act.image}
+                  alt={act.title}
+                  onError={e => {
+                    if (act.fallbackImage && !e.target.dataset.fb) {
+                      e.target.dataset.fb = '1';
+                      e.target.src = act.fallbackImage;
+                    }
+                  }}
+                  className="portal-action-tile-bg"
+                />
+                <div className="portal-action-tile-overlay" />
+
+                <div className="portal-action-icon">
+                  <Icon size={21} color="var(--gold-light)" />
                 </div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 600, color: '#fff', lineHeight: 1.3 }}>
-                  {act.title}
-                </div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                  {act.desc}
+
+                <div className="portal-action-text">
+                  <div
+                    className="serif-title"
+                    style={{
+                      fontSize: 'clamp(1.22rem, 1.8vw, 1.52rem)',
+                      fontWeight: 600,
+                      color: '#ffffff',
+                      lineHeight: 1.2,
+                      marginBottom: '5px',
+                      textShadow: '0 2px 14px rgba(0, 0, 0, 0.8)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px'
+                    }}
+                  >
+                    <span>{act.title}</span>
+                    <ArrowRight size={18} color="var(--gold-light)" className="portal-action-arrow" />
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.86rem',
+                      color: 'rgba(255, 255, 255, 0.8)',
+                      lineHeight: 1.45,
+                      textShadow: '0 1px 10px rgba(0, 0, 0, 0.85)'
+                    }}
+                  >
+                    {act.desc}
+                  </div>
                 </div>
               </button>
             );

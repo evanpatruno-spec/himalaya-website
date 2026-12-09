@@ -806,66 +806,90 @@ export default function TeamZoneView({
   return (
     <main style={{ flex: 1, padding: '40px 0 80px' }}>
       <div className="container">
-        {/* EN-TÊTE ÉPURÉ PORTAIL COURTIER */}
-        <div
-          style={{
-            borderTop: '1px solid var(--gold)',
-            borderBottom: '1px solid var(--border-subtle)',
-            padding: '22px 0',
-            marginBottom: '24px'
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <img
-                src={broker.photo || '/gx/00/defaut_courtier.jpg'}
-                alt={broker.name}
-                onError={e => { e.target.src = '/gx/00/defaut_courtier.jpg'; }}
-                style={{
-                  width: '54px',
-                  height: '64px',
-                  borderRadius: '8px',
-                  objectFit: 'cover',
-                  objectPosition: 'top center',
-                  border: '1px solid var(--border-gold)'
-                }}
-              />
-              <div>
-                <div style={{ fontSize: '0.74rem', color: 'var(--gold)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '3px' }}>
-                  {isAdmin ? 'Direction Himalaya' : 'Courtier Himalaya'}
-                </div>
-                <h1 className="serif-title" style={{ fontSize: '2rem', fontWeight: 600, lineHeight: 1.15 }}>
-                  Bonjour, <span className="gold-gradient-text">{broker.name}</span>
-                </h1>
+        {/* BARRE SUPÉRIEURE ÉPURÉE CONCEPT 1 */}
+        <div className="portal-topbar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingBottom: '10px' }}>
+            <span
+              style={{
+                fontSize: '0.78rem',
+                color: 'var(--gold)',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.1em'
+              }}
+            >
+              ESPACE COURTIER
+            </span>
+            {activeTab !== 'home' && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', paddingLeft: '12px', borderLeft: '1px solid rgba(255,255,255,0.14)' }}>
+                <img
+                  src={broker.photo || '/gx/00/defaut_courtier.jpg'}
+                  alt={broker.name}
+                  onError={e => { e.target.src = '/gx/00/defaut_courtier.jpg'; }}
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '999px',
+                    objectFit: 'cover',
+                    objectPosition: 'top center',
+                    border: '1.5px solid var(--gold)'
+                  }}
+                />
+                <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#fff' }}>{broker.name}</span>
               </div>
-            </div>
+            )}
+          </div>
 
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <nav className="portal-nav-list" aria-label="Navigation Espace Courtier">
+            {[
+              { id: 'home', icon: Home, label: 'Accueil' },
+              { id: 'docs', icon: FolderDown, label: 'Documents' },
+              { id: 'properties', icon: Building2, label: 'Mes propriétés' },
+              { id: 'tools', icon: Wrench, label: 'Outils' },
+              { id: 'profile', icon: User, label: 'Mon profil' }
+            ].map(tab => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`portal-nav-tab${active ? ' active' : ''}`}
+                >
+                  <Icon size={15} color={active ? 'var(--gold)' : 'currentColor'} /> {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', paddingBottom: '10px' }}>
+            {activeTab !== 'home' && (
               <button
                 type="button"
                 onClick={() => setShowHelpModal(true)}
                 className="btn-outline"
-                style={{ padding: '9px 14px', fontSize: '0.84rem', borderColor: 'var(--border-gold)', color: 'var(--gold-light)' }}
+                style={{ padding: '7px 12px', fontSize: '0.8rem', borderColor: 'var(--border-gold)', color: 'var(--gold-light)' }}
               >
-                <HelpCircle size={15} color="var(--gold)" /> Besoin d’aide ?
+                <HelpCircle size={14} color="var(--gold)" /> Besoin d’aide ?
               </button>
-              <button
-                type="button"
-                onClick={() => onNavigate && onNavigate('outils', { toolTab: 'mortgage' })}
-                className="btn-outline"
-                style={{ padding: '9px 14px', fontSize: '0.84rem' }}
-              >
-                <Calculator size={15} color="var(--gold)" /> Calculateurs
-              </button>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="btn-outline"
-                style={{ padding: '9px 14px', fontSize: '0.84rem', borderColor: 'rgba(239, 68, 68, 0.4)', color: '#fca5a5' }}
-              >
-                <LogOut size={15} /> Déconnexion
-              </button>
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigate && onNavigate('outils', { toolTab: 'mortgage' })}
+              className="btn-outline"
+              style={{ padding: '7px 12px', fontSize: '0.8rem' }}
+            >
+              <Calculator size={14} color="var(--gold)" /> Calculateurs
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="btn-outline"
+              style={{ padding: '7px 12px', fontSize: '0.8rem', borderColor: 'rgba(239, 68, 68, 0.4)', color: '#fca5a5' }}
+            >
+              <LogOut size={14} /> Déconnexion
+            </button>
           </div>
         </div>
 
@@ -929,31 +953,6 @@ export default function TeamZoneView({
           </div>
         )}
 
-        {/* 5 ONGLETS SIMPLES ET LISIBLES */}
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '28px' }}>
-          {[
-            { id: 'home', icon: Home, label: 'Accueil' },
-            { id: 'docs', icon: FolderDown, label: 'Documents & Modèles' },
-            { id: 'properties', icon: Building2, label: 'Mes propriétés' },
-            { id: 'tools', icon: Wrench, label: 'Outils & Entraide' },
-            { id: 'profile', icon: User, label: 'Mon profil' }
-          ].map(tab => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={active ? 'btn-gold' : 'btn-outline'}
-                style={{ padding: '10px 18px', fontSize: '0.9rem' }}
-              >
-                <Icon size={16} /> {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
         {/* ============================================================
             ONGLET 1 : ACCUEIL GUIDÉ
         ============================================================ */}
@@ -981,6 +980,7 @@ export default function TeamZoneView({
               setToolsSubTab(sub);
               setActiveTab('tools');
             }}
+            onOpenHelp={() => setShowHelpModal(true)}
             onGoToTab={setActiveTab}
             notify={notify}
           />

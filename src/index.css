@@ -1343,3 +1343,224 @@ p, li {
     padding: 14px 16px;
   }
 }
+
+/* Concept 1 : Accueil Magazine Prestige — Portail Courtier */
+.portal-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-top: 1px solid rgba(212, 175, 95, 0.55);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 10px 0 0;
+  margin-bottom: 26px;
+}
+
+.portal-nav-list {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.portal-nav-tab {
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 12px 2px 14px;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  font-weight: 500;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.portal-nav-tab:hover {
+  color: #ffffff;
+}
+
+.portal-nav-tab.active {
+  color: #ffffff;
+  font-weight: 600;
+  border-bottom-color: var(--gold);
+}
+
+.portal-hero {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  min-height: 232px;
+  border: 1px solid rgba(212, 175, 95, 0.32);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+  display: flex;
+  align-items: center;
+  background: #0d1017;
+}
+
+.portal-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+}
+
+.portal-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(95deg, rgba(9, 9, 11, 0.93) 0%, rgba(9, 9, 11, 0.78) 42%, rgba(9, 9, 11, 0.28) 76%, rgba(9, 9, 11, 0.48) 100%);
+}
+
+.portal-hero-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 30px 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.portal-hero-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  object-fit: cover;
+  object-position: top center;
+  border: 2.5px solid var(--gold);
+  box-shadow: 0 0 0 4px rgba(212, 175, 95, 0.16), 0 12px 28px rgba(0, 0, 0, 0.5);
+  flex-shrink: 0;
+}
+
+.portal-help-pill {
+  background: linear-gradient(135deg, #e0be70 0%, #c8a45d 100%);
+  color: #111318;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 244, 214, 0.45);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.portal-help-pill:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.portal-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.portal-action-tile {
+  position: relative;
+  min-height: 218px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0e1118;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 26px;
+  transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+}
+
+.portal-action-tile-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.portal-action-tile-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(9, 9, 11, 0.44) 0%, rgba(9, 9, 11, 0.22) 38%, rgba(9, 9, 11, 0.88) 100%);
+}
+
+.portal-action-tile:hover {
+  transform: translateY(-3px);
+  border-color: rgba(212, 175, 95, 0.72);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55);
+}
+
+.portal-action-tile:hover .portal-action-tile-bg {
+  transform: scale(1.06);
+}
+
+.portal-action-arrow {
+  opacity: 0.78;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.portal-action-tile:hover .portal-action-arrow {
+  transform: translateX(4px);
+  opacity: 1;
+}
+
+.portal-action-icon {
+  position: relative;
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  background: rgba(9, 9, 11, 0.62);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(212, 175, 95, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.portal-action-text {
+  position: relative;
+  z-index: 2;
+}
+
+@media (max-width: 768px) {
+  .portal-hero {
+    min-height: 200px;
+  }
+
+  .portal-hero-content {
+    padding: 22px 20px;
+  }
+
+  .portal-hero-avatar {
+    width: 74px;
+    height: 74px;
+  }
+
+  .portal-action-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .portal-action-tile {
+    min-height: 175px;
+    padding: 20px;
+  }
+
+  .portal-nav-list {
+    gap: 14px;
+  }
+}
