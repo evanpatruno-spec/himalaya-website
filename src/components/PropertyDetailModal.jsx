@@ -692,100 +692,6 @@ export default function PropertyDetailModal({
                   )}
                 </div>
               )}
-
-              {cleanSpecs.length > 0 && (
-                <div>
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    flexWrap: 'wrap',
-                    marginBottom: '12px'
-                  }}>
-                    <div className="badge-gold">
-                      {t?.modal?.specs || tr(lang, 'Caractéristiques techniques & Taxes', 'Technical Specifications & Taxes', 'Especificaciones técnicas e impuestos', '技术参数与税费')}
-                    </div>
-
-                    {/* Idée #2 : Convertisseur d'unités de superficie (pi² / acres ⇄ m² / ha) */}
-                    <button
-                      type="button"
-                      className="no-print"
-                      onClick={() => setUnitSystem(prev => (prev === 'imperial' ? 'metric' : 'imperial'))}
-                      title={tr(
-                        lang,
-                        'Basculer entre unités impériales (pi² / acres) et métriques (m² / ha)',
-                        'Toggle between imperial (sq.ft. / acres) and metric (m² / ha) units',
-                        'Alternar entre unidades imperiales (pies² / acres) y métricas (m² / ha)',
-                        '切换英制 (平方英尺 / 英亩) 与公制 (平方米 / 公顷) 面积单位'
-                      )}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '4px 11px',
-                        borderRadius: '999px',
-                        border: '1px solid var(--border-gold)',
-                        background: unitSystem === 'metric' ? 'rgba(212, 175, 55, 0.14)' : 'rgba(255, 255, 255, 0.03)',
-                        color: 'var(--gold-light)',
-                        fontSize: '0.72rem',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        transition: 'all 0.18s ease'
-                      }}
-                    >
-                      <ArrowLeftRight size={12} color="var(--gold)" />
-                      <span style={{ opacity: unitSystem === 'imperial' ? 1 : 0.6, fontWeight: unitSystem === 'imperial' ? 700 : 500 }}>
-                        {tr(lang, 'pi² / acres', 'sq.ft. / acres', 'pies² / acres', '平方英尺 / 英亩')}
-                      </span>
-                      <span style={{ color: 'var(--gold)' }}>⇄</span>
-                      <span style={{ opacity: unitSystem === 'metric' ? 1 : 0.6, fontWeight: unitSystem === 'metric' ? 700 : 500 }}>
-                        {tr(lang, 'm² / ha', 'm² / ha', 'm² / ha', '平方米 / 公顷')}
-                      </span>
-                    </button>
-                  </div>
-
-                  {/* Tableau architectural à filets fins (#1) */}
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-                    columnGap: '28px',
-                    borderTop: '1px solid var(--border-subtle)'
-                  }}>
-                    {cleanSpecs.map(([label, val], i) => {
-                      const specTuple = SPEC_TRANSLATIONS[label];
-                      const displayLabel = specTuple
-                        ? tr(lang, specTuple[0], specTuple[1], specTuple[2], specTuple[3])
-                        : label;
-                      const formattedVal = formatSpecUnitValue(val, unitSystem, lang);
-                      return (
-                        <div key={i} style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'baseline',
-                          gap: '12px',
-                          padding: '10px 0',
-                          borderBottom: '1px solid rgba(255,255,255,0.06)'
-                        }}>
-                          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{displayLabel}</span>
-                          <span style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-main)', textAlign: 'right' }}>{formattedVal}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Idée #5 — Intégration directe du « Himalaya Chiffrier » (SCHL APH Select) dans la fiche propriété */}
-              {deal.price > 0 && deal.status !== 'Vendu' && (
-                <div className="no-print" style={{ marginTop: cleanSpecs.length > 0 ? '26px' : '8px' }}>
-                  <ChiffrierDealSimulator
-                    deal={deal}
-                    lang={lang}
-                    compact={true}
-                  />
-                </div>
-              )}
             </div>
 
             {/* Colonne droite épurée : Courtier + Salle NDA + Simulateur (sans boîtes imbriquées #1, #4) */}
@@ -1001,6 +907,105 @@ export default function PropertyDetailModal({
               )}
             </div>
           </div>
+
+          {/* Caractéristiques techniques & Taxes en pleine largeur 2 colonnes */}
+          {cleanSpecs.length > 0 && (
+            <div style={{
+              marginTop: '28px',
+              paddingTop: '24px',
+              borderTop: '1px solid var(--border-subtle)'
+            }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                flexWrap: 'wrap',
+                marginBottom: '12px'
+              }}>
+                <div className="badge-gold">
+                  {t?.modal?.specs || tr(lang, 'Caractéristiques techniques & Taxes', 'Technical Specifications & Taxes', 'Especificaciones técnicas e impuestos', '技术参数与税费')}
+                </div>
+
+                {/* Idée #2 : Convertisseur d'unités de superficie (pi² / acres ⇄ m² / ha) */}
+                <button
+                  type="button"
+                  className="no-print"
+                  onClick={() => setUnitSystem(prev => (prev === 'imperial' ? 'metric' : 'imperial'))}
+                  title={tr(
+                    lang,
+                    'Basculer entre unités impériales (pi² / acres) et métriques (m² / ha)',
+                    'Toggle between imperial (sq.ft. / acres) and metric (m² / ha) units',
+                    'Alternar entre unidades imperiales (pies² / acres) y métricas (m² / ha)',
+                    '切换英制 (平方英尺 / 英亩) 与公制 (平方米 / 公顷) 面积单位'
+                  )}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '4px 11px',
+                    borderRadius: '999px',
+                    border: '1px solid var(--border-gold)',
+                    background: unitSystem === 'metric' ? 'rgba(212, 175, 55, 0.14)' : 'rgba(255, 255, 255, 0.03)',
+                    color: 'var(--gold-light)',
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.18s ease'
+                  }}
+                >
+                  <ArrowLeftRight size={12} color="var(--gold)" />
+                  <span style={{ opacity: unitSystem === 'imperial' ? 1 : 0.6, fontWeight: unitSystem === 'imperial' ? 700 : 500 }}>
+                    {tr(lang, 'pi² / acres', 'sq.ft. / acres', 'pies² / acres', '平方英尺 / 英亩')}
+                  </span>
+                  <span style={{ color: 'var(--gold)' }}>⇄</span>
+                  <span style={{ opacity: unitSystem === 'metric' ? 1 : 0.6, fontWeight: unitSystem === 'metric' ? 700 : 500 }}>
+                    {tr(lang, 'm² / ha', 'm² / ha', 'm² / ha', '平方米 / 公顷')}
+                  </span>
+                </button>
+              </div>
+
+              {/* Tableau architectural à filets fins (#1) sur 2 colonnes pleine largeur */}
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))',
+                columnGap: '36px',
+                borderTop: '1px solid var(--border-subtle)'
+              }}>
+                {cleanSpecs.map(([label, val], i) => {
+                  const specTuple = SPEC_TRANSLATIONS[label];
+                  const displayLabel = specTuple
+                    ? tr(lang, specTuple[0], specTuple[1], specTuple[2], specTuple[3])
+                    : label;
+                  const formattedVal = formatSpecUnitValue(val, unitSystem, lang);
+                  return (
+                    <div key={i} style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'baseline',
+                      gap: '12px',
+                      padding: '10px 0',
+                      borderBottom: '1px solid rgba(255,255,255,0.06)'
+                    }}>
+                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{displayLabel}</span>
+                      <span style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-main)', textAlign: 'right' }}>{formattedVal}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Idée #5 — Intégration directe du « Himalaya Chiffrier » (SCHL APH Select) en pleine largeur */}
+          {deal.price > 0 && deal.status !== 'Vendu' && (
+            <div className="no-print" style={{ marginTop: '26px' }}>
+              <ChiffrierDealSimulator
+                deal={deal}
+                lang={lang}
+                compact={true}
+              />
+            </div>
+          )}
 
           {/* Idée #5 : Section « Propriétés similaires » en bas de la fiche propriété */}
           {similarDeals.length > 0 && (
