@@ -79,7 +79,8 @@ export default function App() {
     const isInternationalDeal = (d) => {
       const pays = normalizeText(d?.specs?.Pays || d?.country || '');
       const region = normalizeText(d?.region || '');
-      return (pays && pays !== 'canada') || region === 'republique dominicaine';
+      const isCanada = !pays || pays === 'canada' || pays === 'ca' || pays === 'can';
+      return !isCanada || region === 'republique dominicaine';
     };
 
     fetch('/api/centris-sync')
@@ -436,7 +437,8 @@ export default function App() {
               return false;
             }
           } else if (f === 'international') {
-            const isIntl = (pays && pays !== 'canada') || normalizeText(d.region) === 'republique dominicaine';
+            const isCanada = !pays || pays === 'canada' || pays === 'ca' || pays === 'can';
+            const isIntl = !isCanada || normalizeText(d.region) === 'republique dominicaine';
             if (!isIntl) return false;
           } else if (f === 'franchise') {
             if (!cat.includes('franchise') && !title.includes('franchise') && !desc.includes('franchise')) {

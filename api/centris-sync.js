@@ -11,21 +11,6 @@ const edgeListingsCache = (globalThis.__himalayaCentrisCache = globalThis.__hima
 
 const QUERY_STRATEGIES = [
   {
-    name: 'active_full_expand',
-    filter: "StandardStatus eq 'Active'",
-    expand: 'Media,ListAgent,CoListAgent,Address,CityOrTownship,Translations'
-  },
-  {
-    name: 'active_core_expand',
-    filter: "StandardStatus eq 'Active'",
-    expand: 'Media,ListAgent,Address,CityOrTownship'
-  },
-  {
-    name: 'active_media_agent',
-    filter: "StandardStatus eq 'Active'",
-    expand: 'Media,ListAgent'
-  },
-  {
     name: 'active_media_only',
     filter: "StandardStatus eq 'Active'",
     expand: 'Media'
@@ -137,12 +122,20 @@ function classifyCategory(raw) {
   return { fr: String(fallback), en: String(fallback) };
 }
 
-function extractAddressParts(raw) {
+function extractAddressParts(raw, citiesByKey) {
   const addrObj = raw.Address && typeof raw.Address === 'object' ? raw.Address : {};
-  const cityObj = raw.CityOrTownship && typeof raw.CityOrTownship === 'object' ? raw.CityOrTownship : {};
+  const cityObj =
+    raw.CityOrTownship && typeof raw.CityOrTownship === 'object'
+      ? raw.CityOrTownship
+      : (raw.CityOrTownshipKey && citiesByKey?.get(String(raw.CityOrTownshipKey))) || {};
+
+  const streetNumberRange =
+    raw.StreetNumberStart && raw.StreetNumberEnd && raw.StreetNumberStart !== raw.StreetNumberEnd
+      ? `${raw.StreetNumberStart}-${raw.StreetNumberEnd}`
+      : raw.StreetNumberStart || raw.StreetNumberEnd || '';
 
   const assembledStreet = [
-    addrObj.StreetNumber || raw.StreetNumber,
+    addrObj.StreetNumber || raw.StreetNumber || streetNumberRange,
     addrObj.StreetDirPrefix || raw.StreetDirPrefix,
     addrObj.StreetName || raw.StreetName,
     addrObj.StreetSuffix || raw.StreetSuffix,
@@ -155,16 +148,23 @@ function extractAddressParts(raw) {
 
   const address = String(raw.UnparsedAddress || assembledStreet || raw.address || '').trim();
   const city = String(
-    cityObj.FrenchName ||
+    cityObj.CityOrTownshipName ||
+      cityObj.CityOrTownshipShortName ||
+      cityObj.FrenchName ||
       cityObj.Name ||
       cityObj.CityName ||
+      raw.Township ||
+      raw.NeighborhoodName ||
       raw.City ||
       raw.Municipalite ||
       raw.city ||
+      raw.StateRegion ||
       'Québec'
   ).trim();
   const cityEn = String(
     cityObj.EnglishName ||
+      cityObj.CityOrTownshipName ||
+      cityObj.CityOrTownshipShortName ||
       cityObj.Name ||
       raw.City ||
       city
@@ -309,19 +309,33 @@ function buildSignedPhotos(raw, mediaByKey, apiKey) {
   return signedPhotos;
 }
 
+function normalizeCountry(rawCountry) {
+  const val = String(rawCountry || '').trim();
+  if (!val || /^(ca|can|canada)$/i.test(val)) return 'Canada';
+  return val;
+}
+
 function buildSpecs(raw, mls, region) {
   const specs = {};
   if (mls) specs['No MLS'] = mls;
   if (region) specs['Région'] = region;
-  specs['Pays'] = String(raw.Country || 'Canada');
+  specs['Pays'] = normalizeCountry(raw.Country);
   if (raw.YearBuilt) specs['Année de construction'] = String(raw.YearBuilt);
+  if (raw.NumberOfUnitsTotal != null && raw.NumberOfUnitsTotal !== '') {
+    specs["Nombre d'unités au total"] = String(raw.NumberOfUnitsTotal);
+  }
+  if (raw.StoriesTotal != null && raw.StoriesTotal !== '') {
+    specs['Étages'] = String(raw.StoriesTotal);
+  }
 
   const lotArea = raw.LotSizeArea || raw.LotSizeSquareFeet;
   if (lotArea) {
     const unit = raw.LotSizeUnits || (raw.LotSizeSquareFeet ? 'pi²' : 'm²');
     specs['Superficie du terrain'] = `${lotArea} ${unit}`;
-  } else if (raw.LotSizeDimensions) {
-    specs['Superficie du terrain'] = String(raw.LotSizeDimensions);
+  } else if (raw.LotSizeDimensions || raw.LotSizeDimensionsFeet || raw.LotSizeDimensionsMeters) {
+    specs['Superficie du terrain'] = String(
+      raw.LotSizeDimensions || raw.LotSizeDimensionsFeet || raw.LotSizeDimensionsMeters
+    );
   }
 
   const buildingArea = raw.LivingArea || raw.BuildingAreaTotal || raw.AvailableAreaSquareFeet;
@@ -336,8 +350,20 @@ function buildSpecs(raw, mls, region) {
   if (raw.BathroomsTotalInteger != null && raw.BathroomsTotalInteger !== '') {
     specs['Salles de bain'] = String(raw.BathroomsTotalInteger);
   }
+  if (raw.TaxYear) specs["Année d'évaluation"] = String(raw.TaxYear);
+  if (raw.TaxAssessedLotValue) {
+    specs['Évaluation municipale du terrain'] = `${Number(raw.TaxAssessedLotValue).toLocaleString('fr-CA')} $`;
+  }
+  if (raw.TaxAssessedBuildingValue) {
+    specs['Évaluation municipale du bâtiment'] = `${Number(raw.TaxAssessedBuildingValue).toLocaleString('fr-CA')} $`;
+  }
   if (raw.TaxAnnualAmount) {
     specs['Taxes municipales'] = `${Number(raw.TaxAnnualAmount).toLocaleString('fr-CA')} $`;
+  }
+  if (raw.WaterBodyName) {
+    specs["Bord de l'eau"] = String(raw.WaterBodyName);
+  } else if (raw.WaterfrontYN === true) {
+    specs["Bord de l'eau"] = 'Oui';
   }
   const zoning = Array.isArray(raw.Zoning) ? raw.Zoning.join(', ') : (raw.ZoningDescription || raw.Zoning);
   if (zoning) specs['Zonage'] = String(zoning);
@@ -349,14 +375,14 @@ function buildSpecs(raw, mls, region) {
 }
 
 export function mapCentrisPropertyToHimalayaDeal(raw, options = {}) {
-  const { apiKey = '', mediaByKey = null, membersByKey = null } = options;
+  const { apiKey = '', mediaByKey = null, membersByKey = null, citiesByKey = null } = options;
 
   const mls = String(
     raw.ListingMlsId || raw.ListingId || raw.ListingKey || raw.MlsNumber || raw.NoCentris || raw.id || ''
   ).trim();
   const id = mls ? `himalaya_${mls}` : `himalaya_${Date.now()}`;
 
-  const { address, city, cityEn, region, postalCode } = extractAddressParts(raw);
+  const { address, city, cityEn, region, postalCode } = extractAddressParts(raw, citiesByKey);
   const titleFr =
     address ||
     String(raw.PublicRemarksTitle || raw.title || '').trim() ||
@@ -368,7 +394,7 @@ export function mapCentrisPropertyToHimalayaDeal(raw, options = {}) {
   const listPrice = Number(
     raw.ListPrice || raw.ClosePrice || raw.Prix || raw.price_numeric || (typeof raw.price === 'number' ? raw.price : 0)
   ) || 0;
-  const leaseAmount = Number(raw.LeaseAmount || 0) || 0;
+  const leaseAmount = Number(raw.RentPrice || raw.LeaseAmount || 0) || 0;
 
   const typeHint = [
     raw.PropertyType,
@@ -388,17 +414,26 @@ export function mapCentrisPropertyToHimalayaDeal(raw, options = {}) {
     /lease|location|\brent\b/i.test(typeHint);
 
   const price = listPrice > 0 ? listPrice : leaseAmount;
-  const taxSuffixFr = raw.ListPriceAddTaxesYN === true ? ' + TPS/TVQ' : '';
-  const taxSuffixEn = raw.ListPriceAddTaxesYN === true ? ' + GST/QST' : '';
+  const hasTaxes = raw.ListPriceAddTaxesYN === true || (isRental && raw.RentPriceAddTaxesYN === true);
+  const taxSuffixFr = hasTaxes ? ' + TPS/TVQ' : '';
+  const taxSuffixEn = hasTaxes ? ' + GST/QST' : '';
 
   let rentalSuffixFr = '';
   let rentalSuffixEn = '';
   if (isRental && price > 0) {
-    const areaUnit = String(raw.ListPriceAreaUnits || raw.LeaseAmountFrequency || '').toLowerCase();
-    if (/sq|ft|pi/.test(areaUnit)) {
+    const areaUnit = [
+      raw.RentPriceAreaUnits,
+      raw.RentPriceFrequency,
+      raw.ListPriceAreaUnits,
+      raw.LeaseAmountFrequency
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    if (/sq|ft|pi|pied/.test(areaUnit)) {
       rentalSuffixFr = ' / pi²';
       rentalSuffixEn = ' / sq.ft.';
-    } else if (/year|an/.test(areaUnit)) {
+    } else if (/year|an|annual/.test(areaUnit)) {
       rentalSuffixFr = ' / an';
       rentalSuffixEn = ' / yr';
     } else {
@@ -410,11 +445,11 @@ export function mapCentrisPropertyToHimalayaDeal(raw, options = {}) {
   const priceRawFr =
     price > 0
       ? `${price.toLocaleString('fr-CA')} $${rentalSuffixFr}${taxSuffixFr}`
-      : String(raw.price_raw || 'Prix sur demande');
+      : String(raw.ListPriceFull || raw.RentPriceFull || raw.price_raw || 'Prix sur demande');
   const priceRawEn =
     price > 0
       ? `${price.toLocaleString('fr-CA')} $${rentalSuffixEn}${taxSuffixEn}`
-      : String(raw.price_raw_en || 'Price upon request');
+      : String(raw.ListPriceFull || raw.RentPriceFull || raw.price_raw_en || 'Price upon request');
 
   const rawStatus = String(raw.StandardStatus || raw.MlsStatus || raw.Statut || raw.status || '').toLowerCase();
   const isSold = rawStatus === 'closed' || rawStatus === 'sold' || rawStatus === 'vendu';
@@ -505,7 +540,7 @@ async function fetchSupplementaryByKeys(odataRoot, resourceName, keyField, keys,
       if (!res.ok || !res.data) break;
       const items = Array.isArray(res.data.value) ? res.data.value : Array.isArray(res.data) ? res.data : [];
       for (const item of items) {
-        const mapKey = String(item[keyField] || item.ResourceRecordID || item.MemberKey || '');
+        const mapKey = String(item[keyField] || item.ResourceRecordID || item.MemberKey || item.CityOrTownshipKey || '');
         if (!mapKey) continue;
         if (resourceName === 'Media') {
           if (!resultMap.has(mapKey)) resultMap.set(mapKey, []);
@@ -627,6 +662,7 @@ export default async function handler(req, res) {
 
     let mediaByKey = new Map();
     let membersByKey = new Map();
+    let citiesByKey = new Map();
 
     if (records.length > 0) {
       const hasEmbeddedMedia = records.some((r) => Array.isArray(r.Media) && r.Media.length > 0);
@@ -650,8 +686,18 @@ export default async function handler(req, res) {
         }
       }
 
+      const hasEmbeddedCities = records.some(
+        (r) => (r.CityOrTownship && typeof r.CityOrTownship === 'object') || Boolean(r.City)
+      );
+      if (!hasEmbeddedCities) {
+        const cityKeys = records.map((r) => r.CityOrTownshipKey).filter(Boolean);
+        if (cityKeys.length > 0) {
+          citiesByKey = await fetchSupplementaryByKeys(odataRoot, 'CityOrTownship', 'CityOrTownshipKey', cityKeys, apiKey);
+        }
+      }
+
       const mapped = records.map((raw) =>
-        mapCentrisPropertyToHimalayaDeal(raw, { apiKey, mediaByKey, membersByKey })
+        mapCentrisPropertyToHimalayaDeal(raw, { apiKey, mediaByKey, membersByKey, citiesByKey })
       );
       edgeListingsCache.deals = mapped;
       edgeListingsCache.lastSync = new Date().toISOString();
