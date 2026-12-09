@@ -13,6 +13,7 @@ import {
   Home
 } from 'lucide-react';
 import { dealBelongsToBroker } from '../../utils/prospectionBridge';
+import { INITIAL_HIMALAYA_BROKERS } from '../../data/brokersData';
 
 export default function CockpitTab({
   broker,
@@ -30,6 +31,20 @@ export default function CockpitTab({
   notify
 }) {
   const isAdmin = broker?.role === 'admin';
+  const officialBroker = useMemo(() => {
+    const norm = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const bid = norm(broker?.id);
+    const bemail = norm(broker?.email);
+    const bname = norm(broker?.name);
+    return INITIAL_HIMALAYA_BROKERS.find(
+      (b) => (bid && norm(b.id) === bid) || (bemail && norm(b.email) === bemail) || (bname && norm(b.name) === bname)
+    ) || null;
+  }, [broker?.id, broker?.email, broker?.name]);
+  const isDirection =
+    officialBroker?.category === 'direction' ||
+    (Array.isArray(officialBroker?.categories) && officialBroker.categories.includes('direction'));
+  const heroEyebrow = isDirection ? 'Direction • Immobilier Himalaya' : 'Courtier • Immobilier Himalaya';
+  const heroSubtitle = officialBroker?.shortTitle || officialBroker?.title || 'Courtier immobilier';
   const [annFormOpen, setAnnFormOpen] = useState(false);
   const [annTitle, setAnnTitle] = useState('');
   const [annBody, setAnnBody] = useState('');
@@ -135,7 +150,7 @@ export default function CockpitTab({
                 }}
               >
                 <Home size={13} color="var(--gold)" />
-                {isAdmin ? 'Direction • Immobilier Himalaya' : 'Courtier Immobilier Himalaya'}
+                {heroEyebrow}
               </div>
               <h1
                 className="serif-title"
@@ -157,7 +172,7 @@ export default function CockpitTab({
                   textShadow: '0 2px 10px rgba(0, 0, 0, 0.7)'
                 }}
               >
-                {isAdmin ? 'Direction • Courtier immobilier agréé' : 'Courtier immobilier agréé'}
+                {heroSubtitle}
               </p>
             </div>
           </div>
