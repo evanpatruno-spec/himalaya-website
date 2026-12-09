@@ -45,17 +45,96 @@ export default function App() {
 
   // Synchronisation automatique en arrière-plan avec la passerelle Centris / MLS (/api/centris-sync)
   useEffect(() => {
+    const initialByMls = new Map(
+      initialLiveDealsData
+        .filter(d => d && d.mls_number)
+        .map(d => [String(d.mls_number), d])
+    );
+
+    const enrichBrokers = (rawBrokers, assignedBroker) => {
+      const baseList =
+        Array.isArray(rawBrokers) && rawBrokers.length > 0
+          ? rawBrokers
+          : assignedBroker
+          ? [{ name: assignedBroker }]
+          : [];
+
+      return baseList
+        .filter(b => b && b.name)
+        .map(b => {
+          const norm = normalizeText(b.name);
+          const matched = INITIAL_HIMALAYA_BROKERS.find(hb => {
+            const hn = normalizeText(hb.name);
+            return hn === norm || (norm && (hn.includes(norm) || norm.includes(hn)));
+          });
+          return {
+            name: matched?.name || b.name,
+            phone: b.phone || matched?.phone || '',
+            email: b.email || matched?.email || '',
+            photo: b.photo || matched?.photo || '/gx/00/defaut_courtier.jpg'
+          };
+        });
+    };
+
+    const isInternationalDeal = (d) => {
+      const pays = normalizeText(d?.specs?.Pays || d?.country || '');
+      const region = normalizeText(d?.region || '');
+      return (pays && pays !== 'canada') || region === 'republique dominicaine';
+    };
+
     fetch('/api/centris-sync')
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
-        if (data && Array.isArray(data.deals) && data.deals.length > 0) {
+        if (!data || !Array.isArray(data.deals) || data.deals.length === 0) return;
+
+        const enrichedDeals = data.deals
+          .filter(item => item && item.mls_number)
+          .map(item => {
+            const existing = initialByMls.get(String(item.mls_number)) || {};
+            const curatedI18n = {
+              ...(existing.title_es ? { title_es: existing.title_es } : {}),
+              ...(existing.title_zh ? { title_zh: existing.title_zh } : {}),
+              ...(existing.description_es ? { description_es: existing.description_es } : {}),
+              ...(existing.description_zh ? { description_zh: existing.description_zh } : {}),
+              ...(existing.category_es ? { category_es: existing.category_es } : {}),
+              ...(existing.category_zh ? { category_zh: existing.category_zh } : {}),
+              ...(existing.subcategory_es ? { subcategory_es: existing.subcategory_es } : {}),
+              ...(existing.subcategory_zh ? { subcategory_zh: existing.subcategory_zh } : {}),
+              ...(existing.price_raw_es ? { price_raw_es: existing.price_raw_es } : {}),
+              ...(existing.price_raw_zh ? { price_raw_zh: existing.price_raw_zh } : {}),
+              ...(existing.pdf_url ? { pdf_url: existing.pdf_url } : {})
+            };
+
+            const brokersDetails = enrichBrokers(item.brokers_details, item.assigned_broker);
+            const photos =
+              Array.isArray(item.photos) && item.photos.length > 0
+                ? item.photos
+                : existing.photos || [];
+            const mainPhoto = item.main_photo || photos[0] || existing.main_photo || '';
+
+            return {
+              ...existing,
+              ...curatedI18n,
+              ...item,
+              assigned_broker: brokersDetails[0]?.name || item.assigned_broker || existing.assigned_broker,
+              brokers_details: brokersDetails.length > 0 ? brokersDetails : existing.brokers_details || [],
+              photos,
+              main_photo: mainPhoto,
+              specs: { ...(existing.specs || {}), ...(item.specs || {}) }
+            };
+          });
+
+        if (data.centris_live) {
+          const liveMlsSet = new Set(enrichedDeals.map(d => String(d.mls_number)));
+          const internationalDeals = initialLiveDealsData.filter(
+            d => isInternationalDeal(d) && !liveMlsSet.has(String(d.mls_number))
+          );
+          setLiveDealsData([...enrichedDeals, ...internationalDeals]);
+        } else {
           setLiveDealsData(prev => {
             const byMls = new Map(prev.map(d => [String(d.mls_number), d]));
-            data.deals.forEach(item => {
-              if (item && item.mls_number) {
-                const existing = byMls.get(String(item.mls_number)) || {};
-                byMls.set(String(item.mls_number), { ...existing, ...item });
-              }
+            enrichedDeals.forEach(item => {
+              byMls.set(String(item.mls_number), item);
             });
             return Array.from(byMls.values());
           });
@@ -742,6 +821,7 @@ export default function App() {
         {selectedDeal && (
           <PropertyDetailModal
             deal={selectedDeal}
+            allDeals={liveDealsData}
             t={t}
             currency={currency}
             rates={exchangeRates}
