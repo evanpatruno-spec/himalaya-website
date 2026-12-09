@@ -153,6 +153,13 @@ export default function FooterSection({
                 >
                   {t.nav.contact}
                 </button>
+                <button
+                  onClick={() => navigateTo('espace-courtier')}
+                  style={{ background: 'none', border: 'none', color: 'var(--gold-light)', cursor: 'pointer', textAlign: 'left', display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 600 }}
+                >
+                  <Lock size={11} color="var(--gold)" />
+                  {tr(lang, 'Espace Courtier', 'Broker Portal', 'Portal Corredores', '经纪人门户')}
+                </button>
               </div>
             </div>
           </div>

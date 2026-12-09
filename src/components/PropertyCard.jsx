@@ -46,6 +46,40 @@ export default function PropertyCard({ deal, t, currency = 'CAD', rates = FALLBA
           }}
         >
           <span className="badge-gold">{displayCategory}</span>
+          {deal.is_off_market && (
+            <span
+              style={{
+                background: 'rgba(9, 9, 11, 0.85)',
+                border: '1px solid var(--border-gold)',
+                color: 'var(--gold-light)',
+                fontWeight: 700,
+                fontSize: '0.68rem',
+                padding: '3px 8px',
+                borderRadius: '4px',
+                letterSpacing: '0.07em',
+                textTransform: 'uppercase'
+              }}
+            >
+              {tr(code, 'Hors-Centris', 'Off-Market', 'Fuera de MLS', '独家暗盘')}
+            </span>
+          )}
+          {!deal.is_off_market && deal.is_international && (
+            <span
+              style={{
+                background: 'rgba(9, 9, 11, 0.85)',
+                border: '1px solid var(--border-gold)',
+                color: 'var(--gold-light)',
+                fontWeight: 700,
+                fontSize: '0.68rem',
+                padding: '3px 8px',
+                borderRadius: '4px',
+                letterSpacing: '0.07em',
+                textTransform: 'uppercase'
+              }}
+            >
+              {tr(code, 'International', 'International', 'Internacional', '国际')}
+            </span>
+          )}
           {isSold && (
             <span
               style={{

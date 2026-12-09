@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Menu, X, ArrowRight, Globe } from 'lucide-react';
+import { Menu, X, ArrowRight, Globe, Lock } from 'lucide-react';
 import { LANGUAGE_OPTIONS, tr, pickLang } from '../data/translations';
 import { SPECIALTIES_DATA, TOOLS_TABS_DATA } from '../data/siteContent';
 import LanguageFlag from './LanguageFlag';
@@ -252,7 +252,7 @@ export default function HeaderNav({
             {/* 2. COURTIERS ▾ */}
             <li className="nav-item-dropdown">
               <button
-                className={`nav-btn ${activePage === 'courtiers' ? 'active' : ''}`}
+                className={`nav-btn ${activePage === 'courtiers' || activePage === 'espace-courtier' ? 'active' : ''}`}
                 onClick={() => navigateTo('courtiers', { brokerCategoryFilter: 'all' })}
               >
                 {t.nav.brokers} <span className="nav-btn-chevron">▾</span>
@@ -302,6 +302,17 @@ export default function HeaderNav({
                 >
                   <span className="nav-dropdown-link-title">
                     {tr(lang, 'International', 'International', 'Internacional', '国际业务')}
+                  </span>
+                </button>
+                <div className="nav-dropdown-divider" />
+                <button
+                  type="button"
+                  className="nav-dropdown-link"
+                  onClick={() => navigateTo('espace-courtier')}
+                >
+                  <span className="nav-dropdown-link-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--gold-light)' }}>
+                    <Lock size={12} color="var(--gold)" />
+                    {tr(lang, 'Espace Courtier (Kit & Hors-Centris)', 'Broker Portal (Kit & Off-Market)', 'Portal de Corredores', '经纪人内部门户')}
                   </span>
                 </button>
               </div>
@@ -870,6 +881,10 @@ export default function HeaderNav({
                 {
                   id: 'nous-joindre',
                   label: t.nav.contact
+                },
+                {
+                  id: 'espace-courtier',
+                  label: tr(lang, 'Espace Courtier (Kit & Hors-Centris)', 'Broker Portal', 'Portal de Corredores', '经纪人门户')
                 }
               ].map(item => (
                 <div

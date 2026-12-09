@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, Suspense, lazy } from 'react';
 import initialLiveDealsData from './data/himalayaLiveDeals.json';
 import { INITIAL_HIMALAYA_BROKERS } from './data/brokersData';
 import { TRANSLATIONS, tr } from './data/translations';
@@ -34,16 +34,70 @@ const VideosView = lazy(() => import('./components/VideosView'));
 const ContactView = lazy(() => import('./components/ContactView'));
 const AboutPageView = lazy(() => import('./components/AboutPageView'));
 const ToolsHubView = lazy(() => import('./components/ToolsHubView'));
+const TeamZoneView = lazy(() => import('./components/TeamZoneView'));
 
 const PropertyDetailModal = lazy(() => import('./components/PropertyDetailModal'));
 const BuyerNDAModal = lazy(() => import('./components/BuyerNDAModal'));
 const BrokerDetailModal = lazy(() => import('./components/BrokerDetailModal'));
 
+const isInternationalDeal = (d) => {
+  const pays = normalizeText(d?.specs?.Pays || d?.country || '');
+  const region = normalizeText(d?.region || '');
+  const isCanada = !pays || pays === 'canada' || pays === 'ca' || pays === 'can';
+  return !isCanada || region === 'republique dominicaine';
+};
+
+const enrichDealBrokers = (rawBrokers, assignedBroker) => {
+  const baseList =
+    Array.isArray(rawBrokers) && rawBrokers.length > 0
+      ? rawBrokers
+      : assignedBroker
+      ? [{ name: assignedBroker }]
+      : [];
+
+  return baseList
+    .filter(b => b && b.name)
+    .map(b => {
+      const norm = normalizeText(b.name);
+      const matched = INITIAL_HIMALAYA_BROKERS.find(hb => {
+        const hn = normalizeText(hb.name);
+        return hn === norm || (norm && (hn.includes(norm) || norm.includes(hn)));
+      });
+      return {
+        name: matched?.name || b.name,
+        phone: b.phone || matched?.phone || '',
+        email: b.email || matched?.email || '',
+        photo: b.photo || matched?.photo || '/gx/00/defaut_courtier.jpg'
+      };
+    });
+};
+
 export default function App() {
-  const [liveDealsData, setLiveDealsData] = useState(initialLiveDealsData);
+  const [centrisState, setCentrisState] = useState({ live: false, deals: [] });
+  const [customPortalDeals, setCustomPortalDeals] = useState([]);
   const [activePage, setActivePage] = useState('home');
 
-  // Synchronisation automatique en arrière-plan avec la passerelle Centris / MLS (/api/centris-sync)
+  const refreshCustomListings = useCallback(() => {
+    fetch('/api/custom-listings')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (data && Array.isArray(data.deals)) {
+          setCustomPortalDeals(
+            data.deals.map(item => {
+              const brokersDetails = enrichDealBrokers(item.brokers_details, item.assigned_broker);
+              return {
+                ...item,
+                assigned_broker: brokersDetails[0]?.name || item.assigned_broker,
+                brokers_details: brokersDetails
+              };
+            })
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Synchronisation automatique en arrière-plan : Centris RESO + Mandats Hors-Centris/Internationaux
   useEffect(() => {
     const initialByMls = new Map(
       initialLiveDealsData
@@ -51,37 +105,7 @@ export default function App() {
         .map(d => [String(d.mls_number), d])
     );
 
-    const enrichBrokers = (rawBrokers, assignedBroker) => {
-      const baseList =
-        Array.isArray(rawBrokers) && rawBrokers.length > 0
-          ? rawBrokers
-          : assignedBroker
-          ? [{ name: assignedBroker }]
-          : [];
-
-      return baseList
-        .filter(b => b && b.name)
-        .map(b => {
-          const norm = normalizeText(b.name);
-          const matched = INITIAL_HIMALAYA_BROKERS.find(hb => {
-            const hn = normalizeText(hb.name);
-            return hn === norm || (norm && (hn.includes(norm) || norm.includes(hn)));
-          });
-          return {
-            name: matched?.name || b.name,
-            phone: b.phone || matched?.phone || '',
-            email: b.email || matched?.email || '',
-            photo: b.photo || matched?.photo || '/gx/00/defaut_courtier.jpg'
-          };
-        });
-    };
-
-    const isInternationalDeal = (d) => {
-      const pays = normalizeText(d?.specs?.Pays || d?.country || '');
-      const region = normalizeText(d?.region || '');
-      const isCanada = !pays || pays === 'canada' || pays === 'ca' || pays === 'can';
-      return !isCanada || region === 'republique dominicaine';
-    };
+    refreshCustomListings();
 
     fetch('/api/centris-sync')
       .then(res => (res.ok ? res.json() : null))
@@ -106,7 +130,7 @@ export default function App() {
               ...(existing.pdf_url ? { pdf_url: existing.pdf_url } : {})
             };
 
-            const brokersDetails = enrichBrokers(item.brokers_details, item.assigned_broker);
+            const brokersDetails = enrichDealBrokers(item.brokers_details, item.assigned_broker);
             const photos =
               Array.isArray(item.photos) && item.photos.length > 0
                 ? item.photos
@@ -125,24 +149,39 @@ export default function App() {
             };
           });
 
-        if (data.centris_live) {
-          const liveMlsSet = new Set(enrichedDeals.map(d => String(d.mls_number)));
-          const internationalDeals = initialLiveDealsData.filter(
-            d => isInternationalDeal(d) && !liveMlsSet.has(String(d.mls_number))
-          );
-          setLiveDealsData([...enrichedDeals, ...internationalDeals]);
-        } else {
-          setLiveDealsData(prev => {
-            const byMls = new Map(prev.map(d => [String(d.mls_number), d]));
-            enrichedDeals.forEach(item => {
-              byMls.set(String(item.mls_number), item);
-            });
-            return Array.from(byMls.values());
-          });
-        }
+        setCentrisState({
+          live: Boolean(data.centris_live),
+          deals: enrichedDeals
+        });
       })
       .catch(() => {});
-  }, []);
+  }, [refreshCustomListings]);
+
+  const liveDealsData = useMemo(() => {
+    const customMlsSet = new Set(customPortalDeals.map(d => String(d.mls_number)));
+
+    if (centrisState.live && centrisState.deals.length > 0) {
+      const centrisMlsSet = new Set(centrisState.deals.map(d => String(d.mls_number)));
+      const internationalFallback = initialLiveDealsData.filter(
+        d =>
+          isInternationalDeal(d) &&
+          !centrisMlsSet.has(String(d.mls_number)) &&
+          !customMlsSet.has(String(d.mls_number))
+      );
+      return [
+        ...customPortalDeals,
+        ...centrisState.deals.filter(d => !customMlsSet.has(String(d.mls_number))),
+        ...internationalFallback
+      ];
+    }
+
+    const byMls = new Map(initialLiveDealsData.map(d => [String(d.mls_number), d]));
+    centrisState.deals.forEach(item => {
+      byMls.set(String(item.mls_number), item);
+    });
+    const baseDeals = Array.from(byMls.values()).filter(d => !customMlsSet.has(String(d.mls_number)));
+    return [...customPortalDeals, ...baseDeals];
+  }, [centrisState, customPortalDeals]);
   const [lang, setLang] = useState(() => {
     try {
       const saved = localStorage.getItem('himalaya_site_lang');
@@ -796,6 +835,19 @@ export default function App() {
             contactForm={contactForm}
             setContactForm={setContactForm}
             handleContactSubmit={handleContactSubmit}
+          />
+        )}
+
+        {activePage === 'espace-courtier' && (
+          <TeamZoneView
+            lang={lang}
+            t={t}
+            webLeads={webLeads}
+            onLeadsUpdated={setWebLeads}
+            activeDealsCount={liveDealsData.length}
+            onCustomListingsChanged={refreshCustomListings}
+            onOpenDeal={openDealModal}
+            onNavigate={navigateTo}
           />
         )}
       </Suspense>

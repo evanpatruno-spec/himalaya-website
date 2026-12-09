@@ -13,7 +13,8 @@ export const VALID_SITE_PAGES = [
   'balados',
   'presse',
   'videos',
-  'nous-joindre'
+  'nous-joindre',
+  'espace-courtier'
 ];
 
 export function slugifySegment(text) {
@@ -96,10 +97,16 @@ export function parseRouteFromLocation(deals = [], brokers = []) {
     );
   }
   // 3. Route de section principale (/proprietes, /courtiers, /investisseurs-internationaux, etc.)
+  else if (segments[0] === 'zone-equipe') {
+    detectedPage = 'espace-courtier';
+  }
   else if (segments[0] && VALID_SITE_PAGES.includes(segments[0])) {
     detectedPage = segments[0];
   }
   // 4. Rétrocompatibilité #hash
+  else if (hash === 'zone-equipe') {
+    detectedPage = 'espace-courtier';
+  }
   else if (hash && VALID_SITE_PAGES.includes(hash)) {
     detectedPage = hash;
   }
@@ -296,7 +303,8 @@ export function updateDynamicSEO({ activePage, selectedDeal, selectedBroker, lan
         'Videos y Recorridos | Immobilier Himalaya',
         '视频专栏与实景看房 | 喜马拉雅地产'
       ),
-      'zone-equipe': 'Portail Zone Équipe & Synchronisation CRM | Immobilier Himalaya'
+      'espace-courtier': 'Espace Courtier, Kit Himalaya & Hors-Centris | Immobilier Himalaya',
+      'zone-equipe': 'Espace Courtier, Kit Himalaya & Hors-Centris | Immobilier Himalaya'
     };
     if (pageTitles[activePage]) {
       title = pageTitles[activePage];
