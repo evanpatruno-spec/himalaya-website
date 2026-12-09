@@ -216,11 +216,14 @@ export default function NdaGeneratorModal({ deal = null, allDeals = [], broker, 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', paddingBottom: '14px', borderBottom: '1px solid var(--border-subtle)', marginBottom: '18px' }}>
           <div>
             <div className="badge-gold" style={{ marginBottom: '4px' }}>
-              <FileSignature size={12} /> GÉNÉRATEUR NDA PDF PRÉ-REMPLI
+              <FileSignature size={12} /> DOCUMENT PRÊT À SIGNER
             </div>
             <h2 className="serif-title" style={{ fontSize: '1.6rem', fontWeight: 600 }}>
-              Entente de Confidentialité (FR / EN)
+              Préparer une entente de confidentialité (NDA)
             </h2>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+              Vous pouvez laisser les champs de l’acheteur vides pour qu’il signe à la main sur papier ou PDF.
+            </p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

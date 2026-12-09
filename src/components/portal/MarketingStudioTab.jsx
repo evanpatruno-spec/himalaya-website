@@ -376,19 +376,19 @@ export default function MarketingStudioTab({ broker, allDeals = [], preselectedD
     <div>
       <div style={{ marginBottom: '20px' }}>
         <h2 className="serif-title" style={{ fontSize: '1.75rem', fontWeight: 600 }}>
-          Studio Marketing Courtier
+          Affiches, Signature courriel &amp; Code QR
         </h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-          Générez en quelques secondes vos affiches Instagram/LinkedIn, votre signature courriel HTML et vos QR Codes HD.
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+          Des outils simples pour publier vos propriétés sur les réseaux sociaux et personnaliser vos courriels.
         </p>
       </div>
 
-      {/* Sous-onglets Studio */}
+      {/* Sous-onglets simples */}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '22px' }}>
         {[
-          { id: 'poster', icon: Sparkles, label: 'Affiches Réseaux Sociaux (HD)' },
-          { id: 'signature', icon: Mail, label: 'Signature Courriel HTML' },
-          { id: 'qr', icon: QrCode, label: 'QR Code & Carte vCard' }
+          { id: 'poster', icon: Sparkles, label: 'Créer une affiche' },
+          { id: 'signature', icon: Mail, label: 'Ma signature courriel' },
+          { id: 'qr', icon: QrCode, label: 'Code QR & Fiche téléphone' }
         ].map(t => {
           const Icon = t.icon;
           const active = subTab === t.id;
@@ -398,12 +398,25 @@ export default function MarketingStudioTab({ broker, allDeals = [], preselectedD
               type="button"
               onClick={() => setSubTab(t.id)}
               className={active ? 'btn-gold' : 'btn-outline'}
-              style={{ padding: '8px 14px', fontSize: '0.82rem' }}
+              style={{ padding: '9px 15px', fontSize: '0.86rem' }}
             >
-              <Icon size={14} /> {t.label}
+              <Icon size={15} /> {t.label}
             </button>
           );
         })}
+      </div>
+
+      {/* Mode d'emploi en 3 étapes */}
+      <div style={{ background: 'rgba(200,164,93,0.07)', border: '1px solid rgba(200,164,93,0.3)', borderRadius: '10px', padding: '12px 16px', marginBottom: '20px', fontSize: '0.86rem', color: 'var(--gold-light)' }}>
+        {subTab === 'poster' && (
+          <><strong>Comment faire en 3 étapes :</strong> 1. Choisissez votre propriété → 2. Choisissez le format (Facebook, Story ou LinkedIn) → 3. Cliquez sur <strong>Télécharger l’image</strong>.</>
+        )}
+        {subTab === 'signature' && (
+          <><strong>Comment faire en 3 étapes :</strong> 1. Vérifiez vos infos → 2. Cliquez sur <strong>Copier la signature</strong> → 3. Ouvrez vos paramètres Gmail ou Outlook et faites <strong>Coller (Ctrl+V)</strong>.</>
+        )}
+        {subTab === 'qr' && (
+          <><strong>Comment faire en 3 étapes :</strong> 1. Choisissez votre page courtier ou une propriété → 2. Téléchargez le Code QR → 3. Ajoutez-le sur vos pancartes ou dépliants (ou partagez votre fiche contact par téléphone).</>
+        )}
       </div>
 
       {/* SOUS-ONGLET 1 : AFFICHES PROMO */}
@@ -482,7 +495,7 @@ export default function MarketingStudioTab({ broker, allDeals = [], preselectedD
             </label>
 
             <button type="button" onClick={handleDownloadPoster} disabled={renderingPoster} className="btn-gold" style={{ width: '100%', justifyContent: 'center' }}>
-              <Download size={15} /> {renderingPoster ? 'Génération...' : 'Télécharger l’affiche PNG (HD)'}
+              <Download size={15} /> {renderingPoster ? 'Création en cours...' : 'Télécharger l’image'}
             </button>
           </div>
 
@@ -556,11 +569,11 @@ export default function MarketingStudioTab({ broker, allDeals = [], preselectedD
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
               {qrDataUrl && (
                 <a href={qrDataUrl} download={`QR_Himalaya_${qrTarget === 'deal' ? qrMls : broker?.id}.png`} className="btn-gold" style={{ flex: 1, justifyContent: 'center' }}>
-                  <Download size={14} /> Télécharger QR PNG (HD)
+                  <Download size={14} /> Télécharger le Code QR
                 </a>
               )}
               <button type="button" onClick={handleDownloadVcf} className="btn-outline" style={{ flex: 1, justifyContent: 'center' }}>
-                <Download size={14} /> Télécharger ma vCard (.vcf)
+                <Download size={14} /> Télécharger ma fiche contact téléphone
               </button>
             </div>
           </div>

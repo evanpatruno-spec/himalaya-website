@@ -75,10 +75,10 @@ export default function MatchmakingTab({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', marginBottom: '20px' }}>
         <div>
           <h2 className="serif-title" style={{ fontSize: '1.75rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Users size={20} color="var(--gold)" /> Bourse Interne « Acheteurs en recherche »
+            <Users size={20} color="var(--gold)" /> Entraide Équipe — Acheteurs recherchés
           </h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-            Espace 100 % interne : partagez les critères de vos acheteurs sérieux pour trouver des vendeurs hors-Centris auprès de vos collègues Himalaya.
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            Partagez discrètement ce que cherchent vos acheteurs sérieux pour trouver des vendeurs auprès de vos collègues Himalaya.
           </p>
         </div>
 
@@ -86,9 +86,9 @@ export default function MatchmakingTab({
           type="button"
           onClick={() => setFormOpen(prev => !prev)}
           className="btn-gold"
-          style={{ padding: '9px 16px', fontSize: '0.84rem' }}
+          style={{ padding: '9px 16px', fontSize: '0.86rem' }}
         >
-          <Plus size={15} /> {formOpen ? 'Fermer le formulaire' : 'Publier un acheteur en recherche'}
+          <Plus size={15} /> {formOpen ? 'Fermer le formulaire' : 'Ajouter un acheteur en recherche'}
         </button>
       </div>
 
@@ -199,7 +199,7 @@ export default function MatchmakingTab({
 
           <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
             <button type="submit" disabled={saving} className="btn-gold">
-              {saving ? 'Publication...' : 'Publier sur la Bourse Interne'}
+              {saving ? 'Publication...' : 'Partager avec l’équipe'}
             </button>
           </div>
         </form>
@@ -208,8 +208,8 @@ export default function MatchmakingTab({
       {/* Filtres */}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '18px' }}>
         {[
-          { id: 'Actif', label: `Actifs (${buyerRequests.filter(r => r.status === 'Actif').length})` },
-          { id: 'Comblé', label: `Comblés (${buyerRequests.filter(r => r.status === 'Comblé').length})` },
+          { id: 'Actif', label: `En recherche (${buyerRequests.filter(r => r.status === 'Actif').length})` },
+          { id: 'Comblé', label: `Trouvés (${buyerRequests.filter(r => r.status === 'Comblé').length})` },
           { id: 'all', label: `Tous (${buyerRequests.length})` }
         ].map(tab => (
           <button
@@ -293,8 +293,8 @@ export default function MatchmakingTab({
                         </a>
                       )}
                       {req.broker_email && (
-                        <a href={`mailto:${req.broker_email}?subject=Matchmaking Himalaya — ${req.title}`} style={{ color: 'var(--gold-light)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <Mail size={12} color="var(--gold)" /> Courriel
+                        <a href={`mailto:${req.broker_email}?subject=Entraide Himalaya — ${req.title}`} style={{ color: 'var(--gold-light)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <Mail size={12} color="var(--gold)" /> Envoyer un courriel
                         </a>
                       )}
                     </div>
@@ -309,7 +309,7 @@ export default function MatchmakingTab({
                           className="btn-outline"
                           style={{ padding: '5px 10px', fontSize: '0.74rem' }}
                         >
-                          <CheckCircle2 size={12} /> Marquer Comblé
+                          <CheckCircle2 size={12} /> Marquer Trouvé
                         </button>
                       ) : (
                         <button

@@ -32,7 +32,13 @@ import {
   FileSignature,
   Search,
   Eye,
-  X
+  X,
+  HelpCircle,
+  Home,
+  Wrench,
+  User,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { tr } from '../data/translations';
 import {
@@ -40,7 +46,8 @@ import {
   resyncPendingWebLeads,
   getStoredWebLeads,
   buildLeadMailtoUrl,
-  exportStoredLeadsToCsv
+  exportStoredLeadsToCsv,
+  dealBelongsToBroker
 } from '../utils/prospectionBridge';
 import {
   fetchPortalSession,
@@ -76,6 +83,7 @@ import MarketingStudioTab from './portal/MarketingStudioTab';
 import MatchmakingTab from './portal/MatchmakingTab';
 import AcademyTab from './portal/AcademyTab';
 import NdaGeneratorModal from './portal/NdaGeneratorModal';
+import HelpGuideModal from './portal/HelpGuideModal';
 
 const KIT_CATEGORIES = [
   'Pancartes & Visuels',
@@ -85,6 +93,14 @@ const KIT_CATEGORIES = [
   'Médias & Franchises',
   'Outils & Chiffriers',
   'Guides'
+];
+
+const SIMPLE_KIT_GROUPS = [
+  { id: 'all', label: 'Tous' },
+  { id: 'forms', label: 'Formulaires & Contrats', cats: ['Contrats & Mandats', 'NDA & OACIQ', 'Guides'] },
+  { id: 'signs', label: 'Pancartes & Logos', cats: ['Pancartes & Visuels', 'Logos & Charte'] },
+  { id: 'tools', label: 'Calculateurs', cats: ['Outils & Chiffriers'] },
+  { id: 'media', label: 'Vidéo & Partenaires', cats: ['Médias & Franchises'] }
 ];
 
 const LISTING_CATEGORIES = [
@@ -156,8 +172,11 @@ export default function TeamZoneView({
   const [authError, setAuthError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
-  // Navigation interne du portail
-  const [activeTab, setActiveTab] = useState('cockpit');
+  // Navigation interne du portail (5 onglets épurés)
+  const [activeTab, setActiveTab] = useState('home'); // 'home' | 'docs' | 'properties' | 'tools' | 'profile'
+  const [toolsSubTab, setToolsSubTab] = useState('studio'); // 'studio' | 'matchmaking' | 'academy'
+  const [showHelpModal, setShowHelpModal] = useState(false);
+  const [showMoreListingOptions, setShowMoreListingOptions] = useState(false);
   const [bannerMsg, setBannerMsg] = useState(null); // { type: 'success' | 'error', text: string }
 
   // Hub (Babillard + Bourse Acheteurs), Académie, Studio & NDA
@@ -290,12 +309,17 @@ export default function TeamZoneView({
   // --- Kit Himalaya ---
   const filteredKitDocs = useMemo(() => {
     const q = kitSearch.trim().toLowerCase();
+    const activeGroup = SIMPLE_KIT_GROUPS.find(g => g.id === kitCatFilter);
     return kitDocs.filter(d => {
-      if (kitCatFilter !== 'all' && d.category !== kitCatFilter) return false;
+      if (activeGroup && activeGroup.cats && !activeGroup.cats.includes(d.category)) return false;
       if (!q) return true;
       return `${d.title} ${d.description || ''} ${d.category} ${d.file_name || ''}`.toLowerCase().includes(q);
     });
   }, [kitDocs, kitCatFilter, kitSearch]);
+
+  const myCentrisDeals = useMemo(() => {
+    return allDeals.filter(d => !d.custom_portal_listing && dealBelongsToBroker(d, broker?.name));
+  }, [allDeals, broker?.name]);
 
   const handleKitDownload = (doc) => {
     if (!doc?.id) return;
@@ -495,7 +519,8 @@ export default function TeamZoneView({
       photos: Array.isArray(deal.photos) ? deal.photos : []
     });
     setListingFormOpen(true);
-    setActiveTab('listings');
+    setShowMoreListingOptions(true);
+    setActiveTab('properties');
   };
 
   const handleSaveListing = async (e) => {
@@ -705,11 +730,11 @@ export default function TeamZoneView({
             </div>
 
             <h1 className="serif-title" style={{ fontSize: '2.1rem', fontWeight: 600, marginBottom: '10px' }}>
-              {tr(lang, 'Connexion Équipe & Courtiers', 'Broker & Team Sign In', 'Inicio de sesión de corredores', '经纪人登录')}
+              {tr(lang, 'Bienvenue dans votre Espace Courtier', 'Broker & Team Sign In', 'Inicio de sesión de corredores', '经纪人登录')}
             </h1>
 
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '22px' }}>
-              Accédez au <strong style={{ color: 'var(--gold-light)' }}>Kit de base Himalaya</strong> (pancartes, contrats, NDA, logos) et publiez vos <strong style={{ color: 'var(--gold-light)' }}>mandats hors-Centris ou internationaux</strong> directement sur le site.
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.94rem', lineHeight: 1.6, marginBottom: '22px' }}>
+              Retrouvez au même endroit vos <strong style={{ color: 'var(--gold-light)' }}>contrats, pancartes et logos</strong>, ajoutez vos <strong style={{ color: 'var(--gold-light)' }}>propriétés privées ou à l’étranger</strong>, et créez vos affiches en quelques clics.
             </p>
 
             {authError && (
@@ -781,24 +806,24 @@ export default function TeamZoneView({
   return (
     <main style={{ flex: 1, padding: '40px 0 80px' }}>
       <div className="container">
-        {/* EN-TÊTE PORTAIL COURTIER */}
+        {/* EN-TÊTE ÉPURÉ PORTAIL COURTIER */}
         <div
           style={{
             borderTop: '1px solid var(--gold)',
             borderBottom: '1px solid var(--border-subtle)',
-            padding: '26px 0',
-            marginBottom: '26px'
+            padding: '22px 0',
+            marginBottom: '24px'
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '18px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
               <img
                 src={broker.photo || '/gx/00/defaut_courtier.jpg'}
                 alt={broker.name}
                 onError={e => { e.target.src = '/gx/00/defaut_courtier.jpg'; }}
                 style={{
-                  width: '56px',
-                  height: '68px',
+                  width: '54px',
+                  height: '64px',
                   borderRadius: '8px',
                   objectFit: 'cover',
                   objectPosition: 'top center',
@@ -806,13 +831,8 @@ export default function TeamZoneView({
                 }}
               />
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
-                  <span className="badge-gold">
-                    {isAdmin ? 'DIRECTION / ADMIN' : 'COURTIER HIMALAYA'}
-                  </span>
-                  <span style={{ fontSize: '0.76rem', color: '#6ee7b7', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                    <CheckCircle2 size={12} /> Connecté ({broker.email})
-                  </span>
+                <div style={{ fontSize: '0.74rem', color: 'var(--gold)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '3px' }}>
+                  {isAdmin ? 'Direction Himalaya' : 'Courtier Himalaya'}
                 </div>
                 <h1 className="serif-title" style={{ fontSize: '2rem', fontWeight: 600, lineHeight: 1.15 }}>
                   Bonjour, <span className="gold-gradient-text">{broker.name}</span>
@@ -823,66 +843,28 @@ export default function TeamZoneView({
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
               <button
                 type="button"
+                onClick={() => setShowHelpModal(true)}
+                className="btn-outline"
+                style={{ padding: '9px 14px', fontSize: '0.84rem', borderColor: 'var(--border-gold)', color: 'var(--gold-light)' }}
+              >
+                <HelpCircle size={15} color="var(--gold)" /> Besoin d’aide ?
+              </button>
+              <button
+                type="button"
                 onClick={() => onNavigate && onNavigate('outils', { toolTab: 'mortgage' })}
                 className="btn-outline"
-                style={{ padding: '8px 14px', fontSize: '0.8rem' }}
+                style={{ padding: '9px 14px', fontSize: '0.84rem' }}
               >
-                <Calculator size={14} color="var(--gold)" /> Calculateurs
+                <Calculator size={15} color="var(--gold)" /> Calculateurs
               </button>
-              <a
-                href={crmUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-outline"
-                style={{ padding: '8px 14px', fontSize: '0.8rem' }}
-              >
-                <Sparkles size={14} color="var(--gold)" /> Himalaya Prospection <ExternalLink size={12} />
-              </a>
               <button
                 type="button"
                 onClick={handleLogout}
                 className="btn-outline"
-                style={{ padding: '8px 14px', fontSize: '0.8rem', borderColor: 'rgba(239, 68, 68, 0.4)', color: '#fca5a5' }}
+                style={{ padding: '9px 14px', fontSize: '0.84rem', borderColor: 'rgba(239, 68, 68, 0.4)', color: '#fca5a5' }}
               >
-                <LogOut size={14} /> Déconnexion
+                <LogOut size={15} /> Déconnexion
               </button>
-            </div>
-          </div>
-
-          {/* Compteurs rapides */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-              gap: '18px',
-              marginTop: '20px',
-              paddingTop: '18px',
-              borderTop: '1px solid rgba(255,255,255,0.08)'
-            }}
-          >
-            <div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                Mandats en ligne (Centris + Portail)
-              </div>
-              <div className="serif-title gold-gradient-text" style={{ fontSize: '1.75rem', fontWeight: 600 }}>
-                {activeDealsCount}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                Documents Kit Himalaya
-              </div>
-              <div className="serif-title" style={{ fontSize: '1.75rem', fontWeight: 600, color: '#fff' }}>
-                {kitDocs.length}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                Mandats Hors-Centris / Intl ({isAdmin ? 'Agence' : 'Vos mandats'})
-              </div>
-              <div className="serif-title" style={{ fontSize: '1.75rem', fontWeight: 600, color: '#fff' }}>
-                {customDeals.length}
-              </div>
             </div>
           </div>
         </div>
@@ -901,20 +883,20 @@ export default function TeamZoneView({
               background: 'rgba(200, 164, 93, 0.12)',
               border: '1px solid var(--border-gold)',
               marginBottom: '20px',
-              fontSize: '0.85rem',
+              fontSize: '0.88rem',
               color: 'var(--gold-light)'
             }}
           >
             <span>
-              <strong>Sécurité :</strong> vous utilisez un mot de passe temporaire. Pensez à le personnaliser dans votre profil.
+              <strong>Sécurité :</strong> vous utilisez encore le mot de passe de départ. Pensez à le changer pour le vôtre.
             </span>
             <button
               type="button"
-              onClick={() => setActiveTab('account')}
+              onClick={() => setActiveTab('profile')}
               className="btn-gold"
-              style={{ padding: '6px 14px', fontSize: '0.78rem' }}
+              style={{ padding: '7px 14px', fontSize: '0.82rem' }}
             >
-              <KeyRound size={13} /> Changer mon mot de passe
+              <KeyRound size={14} /> Changer mon mot de passe
             </button>
           </div>
         )}
@@ -947,17 +929,14 @@ export default function TeamZoneView({
           </div>
         )}
 
-        {/* ONGLETS DU PORTAIL */}
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '28px' }}>
+        {/* 5 ONGLETS SIMPLES ET LISIBLES */}
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '28px' }}>
           {[
-            { id: 'cockpit', icon: LayoutDashboard, label: 'Cockpit' },
-            { id: 'kit', icon: FolderDown, label: `Kit Himalaya (${kitDocs.length})` },
-            { id: 'studio', icon: Sparkles, label: 'Studio Marketing' },
-            { id: 'listings', icon: Building2, label: `Hors-Centris & Intl (${customDeals.length})` },
-            { id: 'matchmaking', icon: Users, label: `Bourse Acheteurs (${buyerRequests.filter(r => r.status === 'Actif').length})` },
-            { id: 'academy', icon: BookOpen, label: `Académie SOP (${academyItems.length})` },
-            { id: 'crm', icon: Database, label: `Prospects & CRM (${filteredLeads.length})` },
-            { id: 'account', icon: KeyRound, label: isAdmin ? 'Mon compte & Équipe' : 'Mon compte' }
+            { id: 'home', icon: Home, label: 'Accueil' },
+            { id: 'docs', icon: FolderDown, label: 'Documents & Modèles' },
+            { id: 'properties', icon: Building2, label: 'Mes propriétés' },
+            { id: 'tools', icon: Wrench, label: 'Outils & Entraide' },
+            { id: 'profile', icon: User, label: 'Mon profil' }
           ].map(tab => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -967,31 +946,40 @@ export default function TeamZoneView({
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={active ? 'btn-gold' : 'btn-outline'}
-                style={{ padding: '8px 14px', fontSize: '0.8rem' }}
+                style={{ padding: '10px 18px', fontSize: '0.9rem' }}
               >
-                <Icon size={14} /> {tab.label}
+                <Icon size={16} /> {tab.label}
               </button>
             );
           })}
         </div>
 
         {/* ============================================================
-            ONGLET 0 : COCKPIT COURTIEUR
+            ONGLET 1 : ACCUEIL GUIDÉ
         ============================================================ */}
-        {activeTab === 'cockpit' && (
+        {activeTab === 'home' && (
           <CockpitTab
             broker={broker}
             allDeals={allDeals}
             announcements={announcements}
-            buyerRequests={buyerRequests}
             onCreateAnnouncement={handleCreateAnnouncement}
             onTogglePinAnnouncement={handleTogglePinAnnouncement}
             onDeleteAnnouncement={handleDeleteAnnouncement}
-            onOpenDeal={onOpenDeal}
             onOpenNdaModal={(d) => setNdaModalTarget({ deal: d })}
             onOpenStudioForDeal={(d) => {
               setStudioPreselectedDeal(d);
-              setActiveTab('studio');
+              setToolsSubTab('studio');
+              setActiveTab('tools');
+            }}
+            onStartNewPrivateListing={() => {
+              setListingForm(createEmptyListingForm());
+              setShowMoreListingOptions(false);
+              setListingFormOpen(true);
+              setActiveTab('properties');
+            }}
+            onOpenToolsSubTab={(sub) => {
+              setToolsSubTab(sub);
+              setActiveTab('tools');
             }}
             onGoToTab={setActiveTab}
             notify={notify}
@@ -999,37 +987,37 @@ export default function TeamZoneView({
         )}
 
         {/* ============================================================
-            ONGLET 1 : KIT DE BASE HIMALAYA
+            ONGLET 2 : DOCUMENTS & MODÈLES
         ============================================================ */}
-        {activeTab === 'kit' && (
+        {activeTab === 'docs' && (
           <section>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', marginBottom: '20px' }}>
               <div>
-                <h2 className="serif-title" style={{ fontSize: '1.75rem', fontWeight: 600 }}>
-                  Kit de base Himalaya
+                <h2 className="serif-title" style={{ fontSize: '1.8rem', fontWeight: 600 }}>
+                  Documents &amp; Modèles Himalaya
                 </h2>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-                  Pancartes, charte imprimeur, contrats, NDA, chiffrier MREX, vidéo, logos officiels et franchises clientes.
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+                  Cliquez sur « Aperçu » pour voir un document ou sur « Télécharger » pour l’enregistrer.
                 </p>
               </div>
 
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={() => setNdaModalTarget({ deal: null })}
                   className="btn-outline"
-                  style={{ padding: '9px 14px', fontSize: '0.82rem', borderColor: 'var(--border-gold)', color: 'var(--gold-light)' }}
+                  style={{ padding: '10px 15px', fontSize: '0.86rem', borderColor: 'var(--border-gold)', color: 'var(--gold-light)' }}
                 >
-                  <FileSignature size={15} /> Générateur NDA PDF
+                  <FileSignature size={15} /> Préparer une entente NDA
                 </button>
                 {isAdmin && (
                   <button
                     type="button"
                     onClick={() => setKitFormOpen(prev => !prev)}
                     className="btn-gold"
-                    style={{ padding: '9px 16px', fontSize: '0.82rem' }}
+                    style={{ padding: '10px 16px', fontSize: '0.86rem' }}
                   >
-                    <Plus size={15} /> {kitFormOpen ? 'Fermer le formulaire' : 'Ajouter un fichier au Kit'}
+                    <Plus size={15} /> {kitFormOpen ? 'Fermer' : 'Ajouter un document'}
                   </button>
                 )}
               </div>
@@ -1125,18 +1113,18 @@ export default function TeamZoneView({
               </form>
             )}
 
-            {/* Barre de recherche & Filtres de catégories du Kit */}
+            {/* Barre de recherche & 5 filtres simples */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                {['all', ...KIT_CATEGORIES].map(cat => (
+                {SIMPLE_KIT_GROUPS.map(grp => (
                   <button
-                    key={cat}
+                    key={grp.id}
                     type="button"
-                    onClick={() => setKitCatFilter(cat)}
-                    className={kitCatFilter === cat ? 'btn-gold' : 'btn-outline'}
-                    style={{ padding: '5px 12px', fontSize: '0.76rem' }}
+                    onClick={() => setKitCatFilter(grp.id)}
+                    className={kitCatFilter === grp.id ? 'btn-gold' : 'btn-outline'}
+                    style={{ padding: '6px 14px', fontSize: '0.82rem' }}
                   >
-                    {cat === 'all' ? 'Tous' : cat}
+                    {grp.label}
                   </button>
                 ))}
               </div>
@@ -1146,8 +1134,8 @@ export default function TeamZoneView({
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="Rechercher dans le Kit..."
-                  style={{ paddingLeft: '32px', fontSize: '0.82rem' }}
+                  placeholder="Rechercher un document..."
+                  style={{ paddingLeft: '32px', fontSize: '0.86rem' }}
                   value={kitSearch}
                   onChange={e => setKitSearch(e.target.value)}
                 />
@@ -1155,9 +1143,9 @@ export default function TeamZoneView({
             </div>
 
             {kitLoading ? (
-              <p style={{ color: 'var(--text-secondary)' }}>Chargement des fichiers du Kit...</p>
+              <p style={{ color: 'var(--text-secondary)' }}>Chargement des documents...</p>
             ) : filteredKitDocs.length === 0 ? (
-              <p style={{ color: 'var(--text-secondary)' }}>Aucun document dans cette catégorie pour le moment.</p>
+              <p style={{ color: 'var(--text-secondary)' }}>Aucun document trouvé pour cette recherche.</p>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '18px' }}>
                 {filteredKitDocs.map(doc => (
@@ -1177,17 +1165,18 @@ export default function TeamZoneView({
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                         <span className="badge-gold">{doc.category}</span>
-                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                          {formatBytes(doc.file_size)}
-                          {Number(doc.download_count) > 0 ? ` • ${doc.download_count} tél.` : ''}
-                        </span>
+                        {isAdmin && Number(doc.download_count) > 0 && (
+                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                            {doc.download_count} téléchargement(s)
+                          </span>
+                        )}
                       </div>
-                      <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#fff', marginBottom: '6px', display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-                        <FileText size={16} color="var(--gold)" style={{ flexShrink: 0, marginTop: '3px' }} />
+                      <h3 style={{ fontSize: '1.02rem', fontWeight: 600, color: '#fff', marginBottom: '6px', display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                        <FileText size={17} color="var(--gold)" style={{ flexShrink: 0, marginTop: '3px' }} />
                         <span>{doc.title}</span>
                       </h3>
                       {doc.description && (
-                        <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                        <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                           {doc.description}
                         </p>
                       )}
@@ -1202,10 +1191,9 @@ export default function TeamZoneView({
                           type="button"
                           onClick={() => setPreviewKitDoc(doc)}
                           className="btn-outline"
-                          title="Aperçu intégré"
-                          style={{ padding: '7px 10px', fontSize: '0.78rem' }}
+                          style={{ padding: '8px 12px', fontSize: '0.82rem' }}
                         >
-                          <Eye size={14} />
+                          <Eye size={14} /> Aperçu
                         </button>
                       )}
                       <a
@@ -1215,7 +1203,7 @@ export default function TeamZoneView({
                         download={doc.file_name}
                         onClick={() => handleKitDownload(doc)}
                         className="btn-gold"
-                        style={{ flex: 1, justifyContent: 'center', padding: '7px 12px', fontSize: '0.78rem' }}
+                        style={{ flex: 1, justifyContent: 'center', padding: '8px 12px', fontSize: '0.82rem' }}
                       >
                         <Download size={14} /> Télécharger
                       </a>
@@ -1261,17 +1249,17 @@ export default function TeamZoneView({
         )}
 
         {/* ============================================================
-            ONGLET 2 : MANDATS HORS-CENTRIS & INTERNATIONAUX
+            ONGLET 3 : MES PROPRIÉTÉS (PRIVÉES & CENTRIS)
         ============================================================ */}
-        {activeTab === 'listings' && (
+        {activeTab === 'properties' && (
           <section>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', marginBottom: '20px' }}>
               <div>
-                <h2 className="serif-title" style={{ fontSize: '1.75rem', fontWeight: 600 }}>
-                  Mandats Hors-Centris & Internationaux
+                <h2 className="serif-title" style={{ fontSize: '1.8rem', fontWeight: 600 }}>
+                  Mes propriétés privées &amp; à l’étranger
                 </h2>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-                  Ajoutez des propriétés confidentielles (hors Centris) ou situées à l’étranger. Publication immédiate sur le site public.
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+                  Ajoutez ici un client qui ne veut pas aller sur Centris ou un bien à l’étranger. Vos fiches Centris s’affichent déjà automatiquement sur le site.
                 </p>
               </div>
 
@@ -1280,20 +1268,22 @@ export default function TeamZoneView({
                 onClick={() => {
                   if (listingFormOpen) {
                     setListingFormOpen(false);
+                    setShowMoreListingOptions(false);
                     setListingForm(createEmptyListingForm());
                   } else {
                     setListingForm(createEmptyListingForm());
+                    setShowMoreListingOptions(false);
                     setListingFormOpen(true);
                   }
                 }}
                 className="btn-gold"
-                style={{ padding: '9px 16px', fontSize: '0.84rem' }}
+                style={{ padding: '10px 18px', fontSize: '0.88rem' }}
               >
-                <Plus size={15} /> {listingFormOpen ? 'Fermer le formulaire' : 'Nouveau mandat Hors-Centris / Intl'}
+                <Plus size={16} /> {listingFormOpen ? 'Fermer le formulaire' : 'Ajouter une propriété privée'}
               </button>
             </div>
 
-            {/* FORMULAIRE CRÉATION / ÉDITION */}
+            {/* FORMULAIRE SIMPLIFIÉ EN 2 NIVEAUX */}
             {listingFormOpen && (
               <form
                 onSubmit={handleSaveListing}
@@ -1309,19 +1299,19 @@ export default function TeamZoneView({
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '12px' }}>
-                  <h3 className="serif-title" style={{ fontSize: '1.4rem', fontWeight: 600 }}>
-                    {listingForm.id ? 'Modifier le mandat' : 'Nouveau mandat Hors-Centris / International'}
+                  <h3 className="serif-title" style={{ fontSize: '1.45rem', fontWeight: 600 }}>
+                    {listingForm.id ? 'Modifier la propriété' : 'Nouvelle propriété privée ou à l’étranger'}
                   </h3>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--gold-light)' }}>
-                    Courtier assigné : <strong>{broker.name}</strong>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--gold-light)' }}>
+                    Courtier : <strong>{broker.name}</strong>
                   </span>
                 </div>
 
-                {/* Type & Publication & Options confidentialité */}
+                {/* NIVEAU 1 : L'ESSENTIEL EN 6 BLOCS CLAIRS */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Type d’inscription
+                    <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
+                      1. Où se situe la propriété ?
                     </label>
                     <select
                       className="form-control"
@@ -1335,78 +1325,28 @@ export default function TeamZoneView({
                         }));
                       }}
                     >
-                      <option value="off_market">Hors-Centris (Confidentiel / Off-Market)</option>
-                      <option value="international">International (Hors Canada)</option>
+                      <option value="off_market">Au Québec / Canada (Confidentiel, sans Centris)</option>
+                      <option value="international">À l’étranger (International)</option>
                     </select>
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Statut de publication
-                    </label>
-                    <select
-                      className="form-control"
-                      value={listingForm.status}
-                      onChange={e => setListingForm(prev => ({ ...prev, status: e.target.value }))}
-                    >
-                      <option value="Actif sur le marché">Publier immédiatement (En ligne)</option>
-                      <option value="Brouillon">Brouillon (privé, non publié)</option>
-                      <option value="Vendu">Vendu</option>
-                    </select>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '8px', paddingTop: '14px' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer', color: '#fff' }}>
-                      <input
-                        type="checkbox"
-                        checked={listingForm.hide_exact_address}
-                        onChange={e => setListingForm(prev => ({ ...prev, hide_exact_address: e.target.checked }))}
-                      />
-                      <EyeOff size={14} color="var(--gold)" /> Masquer l’adresse exacte au public
-                    </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer', color: '#fff' }}>
-                      <input
-                        type="checkbox"
-                        checked={listingForm.require_nda}
-                        onChange={e => setListingForm(prev => ({ ...prev, require_nda: e.target.checked }))}
-                      />
-                      <Lock size={14} color="var(--gold)" /> NDA recommandé pour accès dossier
-                    </label>
-                  </div>
-                </div>
-
-                {/* Titre, Catégorie, Prix */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Titre de la fiche (FR) *
+                    <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
+                      2. Titre de la fiche *
                     </label>
                     <input
                       required
                       type="text"
                       className="form-control"
-                      placeholder="ex. Auberge confidentielle des Laurentides ou Villa Las Terrenas"
+                      placeholder="ex. Auberge confidentielle ou Villa Las Terrenas"
                       value={listingForm.title}
                       onChange={e => setListingForm(prev => ({ ...prev, title: e.target.value }))}
                     />
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Titre anglais (EN — optionnel)
-                    </label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      placeholder="Optional English title"
-                      value={listingForm.title_en}
-                      onChange={e => setListingForm(prev => ({ ...prev, title_en: e.target.value }))}
-                    />
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Catégorie
+                    <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
+                      3. Catégorie
                     </label>
                     <select
                       className="form-control"
@@ -1420,8 +1360,8 @@ export default function TeamZoneView({
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Transaction
+                    <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
+                      À vendre ou à louer ?
                     </label>
                     <select
                       className="form-control"
@@ -1434,11 +1374,24 @@ export default function TeamZoneView({
                   </div>
                 </div>
 
-                {/* Prix & Localisation */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Prix (laisser vide si sur demande)
+                    <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
+                      4. Ville *
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      className="form-control"
+                      placeholder="ex. Saint-Sauveur, Las Terrenas..."
+                      value={listingForm.city}
+                      onChange={e => setListingForm(prev => ({ ...prev, city: e.target.value }))}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
+                      Prix demandé (vide = Sur demande)
                     </label>
                     <input
                       type="number"
@@ -1452,7 +1405,7 @@ export default function TeamZoneView({
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
+                    <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
                       Devise
                     </label>
                     <select
@@ -1466,156 +1419,40 @@ export default function TeamZoneView({
                     </select>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer', color: '#fff' }}>
+                  {listingForm.listing_kind === 'international' && (
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
+                        Pays *
+                      </label>
                       <input
-                        type="checkbox"
-                        checked={listingForm.price_add_taxes}
-                        onChange={e => setListingForm(prev => ({ ...prev, price_add_taxes: e.target.checked }))}
+                        required
+                        type="text"
+                        className="form-control"
+                        placeholder="ex. République Dominicaine, France..."
+                        value={listingForm.country}
+                        onChange={e => setListingForm(prev => ({ ...prev, country: e.target.value }))}
                       />
-                      + TPS / TVQ
-                    </label>
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Pays *
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      className="form-control"
-                      placeholder="Canada, République Dominicaine, France..."
-                      value={listingForm.country}
-                      onChange={e => setListingForm(prev => ({ ...prev, country: e.target.value }))}
-                    />
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Région / Province / État
-                    </label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      placeholder="ex. Laurentides, Samaná..."
-                      value={listingForm.region}
-                      onChange={e => setListingForm(prev => ({ ...prev, region: e.target.value }))}
-                    />
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Ville / Municipalité *
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      className="form-control"
-                      placeholder="ex. Saint-Sauveur, Las Terrenas..."
-                      value={listingForm.city}
-                      onChange={e => setListingForm(prev => ({ ...prev, city: e.target.value }))}
-                    />
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Adresse civique {listingForm.hide_exact_address ? '(restera cachée au public)' : ''}
-                    </label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      placeholder="ex. 123 Rue Principale"
-                      value={listingForm.address}
-                      onChange={e => setListingForm(prev => ({ ...prev, address: e.target.value }))}
-                    />
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Code postal
-                    </label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      value={listingForm.postal_code}
-                      onChange={e => setListingForm(prev => ({ ...prev, postal_code: e.target.value }))}
-                    />
-                  </div>
+                    </div>
+                  )}
                 </div>
 
-                {/* Descriptions */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Description détaillée (FR)
-                    </label>
-                    <textarea
-                      rows={4}
-                      className="form-control"
-                      placeholder="Points forts, revenus, potentiel, conditions..."
-                      value={listingForm.description}
-                      onChange={e => setListingForm(prev => ({ ...prev, description: e.target.value }))}
-                    />
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                      Description (EN — optionnel)
-                    </label>
-                    <textarea
-                      rows={4}
-                      className="form-control"
-                      placeholder="Optional English description"
-                      value={listingForm.description_en}
-                      onChange={e => setListingForm(prev => ({ ...prev, description_en: e.target.value }))}
-                    />
-                  </div>
-                </div>
-
-                {/* Caractéristiques clés */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '12px' }}>
-                  <input
-                    type="text"
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
+                    5. Description de la propriété
+                  </label>
+                  <textarea
+                    rows={4}
                     className="form-control"
-                    placeholder="Superficie terrain (ex. 45 000 pi²)"
-                    value={listingForm.spec_lot}
-                    onChange={e => setListingForm(prev => ({ ...prev, spec_lot: e.target.value }))}
-                  />
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Superficie bâtiment (ex. 8 200 pi²)"
-                    value={listingForm.spec_building}
-                    onChange={e => setListingForm(prev => ({ ...prev, spec_building: e.target.value }))}
-                  />
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Zonage"
-                    value={listingForm.spec_zoning}
-                    onChange={e => setListingForm(prev => ({ ...prev, spec_zoning: e.target.value }))}
-                  />
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Année de construction"
-                    value={listingForm.spec_year}
-                    onChange={e => setListingForm(prev => ({ ...prev, spec_year: e.target.value }))}
-                  />
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Nombre d'unités"
-                    value={listingForm.spec_units}
-                    onChange={e => setListingForm(prev => ({ ...prev, spec_units: e.target.value }))}
+                    placeholder="Décrivez les points forts, revenus, potentiel, conditions..."
+                    value={listingForm.description}
+                    onChange={e => setListingForm(prev => ({ ...prev, description: e.target.value }))}
                   />
                 </div>
 
                 {/* Photos */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '14px' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', fontWeight: 600, color: 'var(--gold-light)', marginBottom: '8px' }}>
-                    <ImageIcon size={15} /> Photos de la propriété (compression automatique HD)
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.86rem', fontWeight: 600, color: 'var(--gold-light)', marginBottom: '8px' }}>
+                    <ImageIcon size={16} /> 6. Choisir mes photos (vous pouvez en sélectionner plusieurs à la fois)
                   </label>
                   <input
                     type="file"
@@ -1626,8 +1463,8 @@ export default function TeamZoneView({
                     onChange={e => handlePhotosSelect(e.target.files)}
                   />
                   {uploadingPhotos && (
-                    <div style={{ fontSize: '0.8rem', color: 'var(--gold-light)', marginTop: '8px' }}>
-                      Compression et téléversement des photos en cours...
+                    <div style={{ fontSize: '0.82rem', color: 'var(--gold-light)', marginTop: '8px' }}>
+                      Envoi des photos en cours...
                     </div>
                   )}
                   {listingForm.photos.length > 0 && (
@@ -1666,11 +1503,161 @@ export default function TeamZoneView({
                   )}
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '10px' }}>
+                {/* NIVEAU 2 REPLIABLE : PLUS D'OPTIONS */}
+                <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowMoreListingOptions(prev => !prev)}
+                    className="btn-outline"
+                    style={{ padding: '7px 14px', fontSize: '0.82rem' }}
+                  >
+                    {showMoreListingOptions ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    {showMoreListingOptions
+                      ? 'Masquer les options avancées'
+                      : '+ Plus d’options (adresse cachée, version anglaise, détails techniques)'}
+                  </button>
+
+                  {showMoreListingOptions && (
+                    <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '16px', padding: '16px', background: 'rgba(9,9,11,0.55)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
+                            Publication
+                          </label>
+                          <select
+                            className="form-control"
+                            value={listingForm.status}
+                            onChange={e => setListingForm(prev => ({ ...prev, status: e.target.value }))}
+                          >
+                            <option value="Actif sur le marché">Publier sur le site immédiatement</option>
+                            <option value="Brouillon">Garder en brouillon (privé)</option>
+                            <option value="Vendu">Vendu</option>
+                          </select>
+                        </div>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '8px' }}>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer', color: '#fff' }}>
+                            <input
+                              type="checkbox"
+                              checked={listingForm.hide_exact_address}
+                              onChange={e => setListingForm(prev => ({ ...prev, hide_exact_address: e.target.checked }))}
+                            />
+                            <EyeOff size={14} color="var(--gold)" /> Cacher l’adresse exacte au public
+                          </label>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer', color: '#fff' }}>
+                            <input
+                              type="checkbox"
+                              checked={listingForm.require_nda}
+                              onChange={e => setListingForm(prev => ({ ...prev, require_nda: e.target.checked }))}
+                            />
+                            <Lock size={14} color="var(--gold)" /> Demander une entente NDA
+                          </label>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer', color: '#fff' }}>
+                            <input
+                              type="checkbox"
+                              checked={listingForm.price_add_taxes}
+                              onChange={e => setListingForm(prev => ({ ...prev, price_add_taxes: e.target.checked }))}
+                            />
+                            + TPS / TVQ
+                          </label>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Pays (défaut Canada)"
+                          value={listingForm.country}
+                          onChange={e => setListingForm(prev => ({ ...prev, country: e.target.value }))}
+                        />
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Région / Province"
+                          value={listingForm.region}
+                          onChange={e => setListingForm(prev => ({ ...prev, region: e.target.value }))}
+                        />
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Adresse civique"
+                          value={listingForm.address}
+                          onChange={e => setListingForm(prev => ({ ...prev, address: e.target.value }))}
+                        />
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Code postal"
+                          value={listingForm.postal_code}
+                          onChange={e => setListingForm(prev => ({ ...prev, postal_code: e.target.value }))}
+                        />
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Titre en anglais (optionnel)"
+                          value={listingForm.title_en}
+                          onChange={e => setListingForm(prev => ({ ...prev, title_en: e.target.value }))}
+                        />
+                        <textarea
+                          rows={2}
+                          className="form-control"
+                          placeholder="Description en anglais (optionnel)"
+                          value={listingForm.description_en}
+                          onChange={e => setListingForm(prev => ({ ...prev, description_en: e.target.value }))}
+                        />
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '10px' }}>
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Superficie terrain"
+                          value={listingForm.spec_lot}
+                          onChange={e => setListingForm(prev => ({ ...prev, spec_lot: e.target.value }))}
+                        />
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Superficie bâtiment"
+                          value={listingForm.spec_building}
+                          onChange={e => setListingForm(prev => ({ ...prev, spec_building: e.target.value }))}
+                        />
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Zonage"
+                          value={listingForm.spec_zoning}
+                          onChange={e => setListingForm(prev => ({ ...prev, spec_zoning: e.target.value }))}
+                        />
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Année construction"
+                          value={listingForm.spec_year}
+                          onChange={e => setListingForm(prev => ({ ...prev, spec_year: e.target.value }))}
+                        />
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Nb d'unités"
+                          value={listingForm.spec_units}
+                          onChange={e => setListingForm(prev => ({ ...prev, spec_units: e.target.value }))}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '6px' }}>
                   <button
                     type="button"
                     onClick={() => {
                       setListingFormOpen(false);
+                      setShowMoreListingOptions(false);
                       setListingForm(createEmptyListingForm());
                     }}
                     className="btn-outline"
@@ -1683,7 +1670,7 @@ export default function TeamZoneView({
                       : listingForm.id
                       ? 'Enregistrer les modifications'
                       : listingForm.status === 'Actif sur le marché'
-                      ? 'Publier immédiatement sur le site'
+                      ? 'Publier sur le site maintenant'
                       : 'Enregistrer le brouillon'}
                   </button>
                 </div>
@@ -1833,210 +1820,218 @@ export default function TeamZoneView({
                 ))}
               </div>
             )}
-          </section>
-        )}
 
-        {/* ============================================================
-            ONGLET 3 : PROSPECTS & CRM
-        ============================================================ */}
-        {activeTab === 'crm' && (
-          <section>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '18px' }}>
-              <div>
-                <h2 className="serif-title" style={{ fontSize: '1.75rem', fontWeight: 600 }}>
-                  Prospects & NDA capturés sur le site ({filteredLeads.length})
-                </h2>
-                <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                  Passerelle Himalaya Prospection {crmStatus.online ? '• Serveur local 8003 en ligne' : '• Mode Cloud Vercel'}
-                </p>
-              </div>
-
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <button
-                  type="button"
-                  onClick={handleResync}
-                  disabled={syncing}
-                  className="btn-outline"
-                  style={{ padding: '6px 12px', fontSize: '0.76rem' }}
-                >
-                  <RefreshCw size={13} /> {syncing ? 'Synchronisation...' : 'Resynchroniser CRM'}
-                </button>
-                {filteredLeads.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => exportStoredLeadsToCsv()}
-                    className="btn-outline"
-                    style={{ padding: '6px 12px', fontSize: '0.76rem' }}
-                  >
-                    Exporter CSV
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '18px' }}>
-              {[
-                { id: 'all', label: 'Tous' },
-                { id: 'nda', label: 'NDA' },
-                { id: 'valuation', label: 'Évaluations' },
-                { id: 'international', label: 'International' },
-                { id: 'chiffrier', label: 'Chiffrier' }
-              ].map(tab => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setLeadFilter(tab.id)}
-                  className={leadFilter === tab.id ? 'btn-gold' : 'btn-outline'}
-                  style={{ padding: '5px 12px', fontSize: '0.76rem' }}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            {filteredLeads.length === 0 ? (
-              <div style={{ padding: '24px', background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '10px', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-                Aucun prospect enregistré localement sur cet appareil dans cette catégorie.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {filteredLeads.slice(0, 25).map(lead => (
-                  <div
-                    key={lead.id}
-                    style={{
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--border-subtle)',
-                      borderRadius: '10px',
-                      padding: '14px 18px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '6px'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span className="badge-gold">{(lead.type || 'WEB').toUpperCase()}</span>
-                        <strong style={{ color: '#fff' }}>{lead.fullName || lead.nom || lead.name || 'Client'}</strong>
-                      </div>
-                      <span style={{ fontSize: '0.74rem', color: lead.synced_to_crm ? '#6ee7b7' : 'var(--gold-light)' }}>
-                        {lead.synced_to_crm ? 'Synchronisé CRM' : 'Enregistré'}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.82rem', color: 'var(--gold-light)' }}>
-                      {lead.dealTitle || lead.subject || lead.property_title || 'Demande générale'}
-                    </div>
-                    <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                      {lead.phone && (
-                        <a href={`tel:${String(lead.phone).replace(/[^\d+]/g, '')}`} style={{ color: '#fff', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <Phone size={11} color="var(--gold)" /> {lead.phone}
-                        </a>
-                      )}
-                      {lead.email && (
-                        <a href={`mailto:${lead.email}`} style={{ color: 'var(--gold-light)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <Mail size={11} color="var(--gold)" /> {lead.email}
-                        </a>
-                      )}
-                      <a href={buildLeadMailtoUrl(lead)} style={{ marginLeft: 'auto', color: 'var(--gold)', fontWeight: 600 }}>
-                        Transférer par courriel →
-                      </a>
-                    </div>
+            {/* Rappel des propriétés Centris synchronisées automatiquement */}
+            {myCentrisDeals.length > 0 && (
+              <div style={{ marginTop: '28px', padding: '18px 20px', background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                <div>
+                  <strong style={{ color: '#fff', fontSize: '0.96rem' }}>
+                    + {myCentrisDeals.length} propriété(s) Centris déjà affichée(s) automatiquement
+                  </strong>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                    Vos inscriptions Centris se mettent à jour toutes seules. Retrouvez-les dans l’onglet Accueil pour créer une affiche ou une entente NDA.
                   </div>
-                ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('home')}
+                  className="btn-outline"
+                  style={{ padding: '7px 14px', fontSize: '0.82rem' }}
+                >
+                  Voir à l’Accueil
+                </button>
               </div>
             )}
           </section>
         )}
 
         {/* ============================================================
-            ONGLET : STUDIO MARKETING COURTIER
+            ONGLET 4 : OUTILS & ENTRAIDE (3 BOUTONS SIMPLES)
         ============================================================ */}
-        {activeTab === 'studio' && (
-          <MarketingStudioTab
-            broker={broker}
-            allDeals={allDeals}
-            preselectedDeal={studioPreselectedDeal}
-            notify={notify}
-          />
+        {activeTab === 'tools' && (
+          <section>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '26px', paddingBottom: '16px', borderBottom: '1px solid var(--border-subtle)' }}>
+              {[
+                { id: 'studio', label: 'Affiches, Signature & Code QR' },
+                { id: 'matchmaking', label: `Entraide Équipe (${buyerRequests.filter(r => r.status === 'Actif').length} acheteurs)` },
+                { id: 'academy', label: 'Guides & Messages types' }
+              ].map(st => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setToolsSubTab(st.id)}
+                  className={toolsSubTab === st.id ? 'btn-gold' : 'btn-outline'}
+                  style={{ padding: '9px 16px', fontSize: '0.88rem' }}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+
+            {toolsSubTab === 'studio' && (
+              <MarketingStudioTab
+                broker={broker}
+                allDeals={allDeals}
+                preselectedDeal={studioPreselectedDeal}
+                notify={notify}
+              />
+            )}
+
+            {toolsSubTab === 'matchmaking' && (
+              <MatchmakingTab
+                broker={broker}
+                buyerRequests={buyerRequests}
+                onCreateRequest={handleCreateBuyerRequest}
+                onUpdateRequest={handleUpdateBuyerRequest}
+                onDeleteRequest={handleDeleteBuyerRequest}
+                notify={notify}
+              />
+            )}
+
+            {toolsSubTab === 'academy' && (
+              <AcademyTab
+                broker={broker}
+                academyItems={academyItems}
+                onSaveAcademyItem={handleSaveAcademyItem}
+                onDeleteAcademyItem={handleDeleteAcademyItem}
+                notify={notify}
+              />
+            )}
+          </section>
         )}
 
         {/* ============================================================
-            ONGLET : BOURSE ACHETEURS (MATCHMAKING INTERNE)
+            ONGLET 5 : MON PROFIL (MOT DE PASSE, DEMANDES WEB & ADMIN)
         ============================================================ */}
-        {activeTab === 'matchmaking' && (
-          <MatchmakingTab
-            broker={broker}
-            buyerRequests={buyerRequests}
-            onCreateRequest={handleCreateBuyerRequest}
-            onUpdateRequest={handleUpdateBuyerRequest}
-            onDeleteRequest={handleDeleteBuyerRequest}
-            notify={notify}
-          />
-        )}
+        {activeTab === 'profile' && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '28px', alignItems: 'start' }}>
+              {/* Changement de mot de passe personnel */}
+              <form
+                onSubmit={handleChangePassword}
+                style={{
+                  background: 'var(--bg-card)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '12px',
+                  padding: '22px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '14px'
+                }}
+              >
+                <h3 className="serif-title" style={{ fontSize: '1.45rem', fontWeight: 600 }}>
+                  Changer mon mot de passe
+                </h3>
+                <input
+                  required
+                  type="password"
+                  className="form-control"
+                  placeholder="Mot de passe actuel"
+                  value={curPwd}
+                  onChange={e => setCurPwd(e.target.value)}
+                />
+                <input
+                  required
+                  minLength={8}
+                  type="password"
+                  className="form-control"
+                  placeholder="Nouveau mot de passe (min 8 caractères)"
+                  value={newPwd}
+                  onChange={e => setNewPwd(e.target.value)}
+                />
+                <input
+                  required
+                  minLength={8}
+                  type="password"
+                  className="form-control"
+                  placeholder="Confirmer le nouveau mot de passe"
+                  value={confirmPwd}
+                  onChange={e => setConfirmPwd(e.target.value)}
+                />
+                <button type="submit" disabled={pwdSaving} className="btn-gold">
+                  <KeyRound size={14} /> {pwdSaving ? 'Mise à jour...' : 'Enregistrer mon mot de passe'}
+                </button>
+              </form>
 
-        {/* ============================================================
-            ONGLET : ACADÉMIE & GUIDES SOP HIMALAYA
-        ============================================================ */}
-        {activeTab === 'academy' && (
-          <AcademyTab
-            broker={broker}
-            academyItems={academyItems}
-            onSaveAcademyItem={handleSaveAcademyItem}
-            onDeleteAcademyItem={handleDeleteAcademyItem}
-            notify={notify}
-          />
-        )}
+              {/* Demandes reçues du site web */}
+              <div
+                style={{
+                  background: 'var(--bg-card)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '12px',
+                  padding: '22px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '14px'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <h3 className="serif-title" style={{ fontSize: '1.45rem', fontWeight: 600 }}>
+                      Demandes reçues du site ({filteredLeads.length})
+                    </h3>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                      Formulaires de contact, ententes NDA et demandes d’évaluation sur cet appareil.
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <a
+                      href={crmUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-outline"
+                      style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                    >
+                      Ouvrir Himalaya Prospection <ExternalLink size={12} />
+                    </a>
+                    {filteredLeads.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => exportStoredLeadsToCsv()}
+                        className="btn-outline"
+                        style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                      >
+                        Exporter CSV
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-        {/* ============================================================
-            ONGLET 4 : MON COMPTE & ADMINISTRATION ÉQUIPE
-        ============================================================ */}
-        {activeTab === 'account' && (
-          <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '28px', alignItems: 'start' }}>
-            {/* Changement de mot de passe personnel */}
-            <form
-              onSubmit={handleChangePassword}
-              style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: '12px',
-                padding: '22px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '14px'
-              }}
-            >
-              <h3 className="serif-title" style={{ fontSize: '1.45rem', fontWeight: 600 }}>
-                Changer mon mot de passe
-              </h3>
-              <input
-                required
-                type="password"
-                className="form-control"
-                placeholder="Mot de passe actuel"
-                value={curPwd}
-                onChange={e => setCurPwd(e.target.value)}
-              />
-              <input
-                required
-                minLength={8}
-                type="password"
-                className="form-control"
-                placeholder="Nouveau mot de passe (min 8 caractères)"
-                value={newPwd}
-                onChange={e => setNewPwd(e.target.value)}
-              />
-              <input
-                required
-                minLength={8}
-                type="password"
-                className="form-control"
-                placeholder="Confirmer le nouveau mot de passe"
-                value={confirmPwd}
-                onChange={e => setConfirmPwd(e.target.value)}
-              />
-              <button type="submit" disabled={pwdSaving} className="btn-gold">
-                <KeyRound size={14} /> {pwdSaving ? 'Mise à jour...' : 'Enregistrer mon mot de passe'}
-              </button>
-            </form>
+                {filteredLeads.length === 0 ? (
+                  <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                    Aucune demande enregistrée sur cet appareil pour le moment.
+                  </p>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '300px', overflowY: 'auto' }}>
+                    {filteredLeads.slice(0, 15).map(lead => (
+                      <div
+                        key={lead.id}
+                        style={{
+                          padding: '10px 12px',
+                          background: 'rgba(255,255,255,0.02)',
+                          border: '1px solid rgba(255,255,255,0.06)',
+                          borderRadius: '8px',
+                          fontSize: '0.82rem'
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
+                          <strong style={{ color: '#fff' }}>{lead.fullName || lead.nom || lead.name || 'Client'}</strong>
+                          <span style={{ fontSize: '0.72rem', color: 'var(--gold)' }}>{(lead.type || 'WEB').toUpperCase()}</span>
+                        </div>
+                        <div style={{ color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                          {lead.dealTitle || lead.subject || lead.property_title || 'Demande générale'}
+                        </div>
+                        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '0.76rem' }}>
+                          {lead.phone && <a href={`tel:${String(lead.phone).replace(/[^\d+]/g, '')}`} style={{ color: '#fff' }}>{lead.phone}</a>}
+                          {lead.email && <a href={`mailto:${lead.email}`} style={{ color: 'var(--gold-light)' }}>{lead.email}</a>}
+                          <a href={buildLeadMailtoUrl(lead)} style={{ marginLeft: 'auto', color: 'var(--gold)' }}>Transférer →</a>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
 
             {/* Administration des courtiers (Direction uniquement) */}
             {isAdmin && (
@@ -2053,10 +2048,10 @@ export default function TeamZoneView({
               >
                 <div>
                   <h3 className="serif-title" style={{ fontSize: '1.45rem', fontWeight: 600 }}>
-                    Gestion des comptes courtiers ({teamBrokers.length})
+                    Gestion des comptes de l’équipe ({teamBrokers.length})
                   </h3>
-                  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                    Ajouter un nouveau courtier, réinitialiser un mot de passe temporaire ou suspendre un accès.
+                  <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                    Ajouter un nouveau courtier, réinitialiser un mot de passe ou désactiver un accès.
                   </p>
                 </div>
 
@@ -2116,15 +2111,15 @@ export default function TeamZoneView({
                         gap: '8px',
                         padding: '8px 0',
                         borderBottom: '1px solid rgba(255,255,255,0.06)',
-                        fontSize: '0.8rem'
+                        fontSize: '0.82rem'
                       }}
                     >
                       <div>
                         <strong style={{ color: tb.active ? '#fff' : 'var(--text-muted)' }}>{tb.name}</strong>{' '}
-                        <span style={{ color: 'var(--gold)', fontSize: '0.7rem' }}>
+                        <span style={{ color: 'var(--gold)', fontSize: '0.72rem' }}>
                           {tb.role === 'admin' ? '• Admin' : ''}
                         </span>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                           {tb.email} {!tb.active ? '(Désactivé)' : ''}
                         </div>
                       </div>
@@ -2133,8 +2128,8 @@ export default function TeamZoneView({
                         <input
                           type="text"
                           className="form-control"
-                          placeholder="Nouveau MDP temp"
-                          style={{ width: '130px', padding: '4px 8px', fontSize: '0.74rem' }}
+                          placeholder="Nouveau MDP"
+                          style={{ width: '125px', padding: '4px 8px', fontSize: '0.76rem' }}
                           value={resetPwdDrafts[tb.id] || ''}
                           onChange={e => setResetPwdDrafts(prev => ({ ...prev, [tb.id]: e.target.value }))}
                         />
@@ -2142,7 +2137,7 @@ export default function TeamZoneView({
                           type="button"
                           onClick={() => handleResetBrokerPwd(tb.id)}
                           className="btn-outline"
-                          style={{ padding: '4px 9px', fontSize: '0.72rem' }}
+                          style={{ padding: '4px 9px', fontSize: '0.74rem' }}
                         >
                           Réinit. MDP
                         </button>
@@ -2151,7 +2146,7 @@ export default function TeamZoneView({
                             type="button"
                             onClick={() => handleToggleBrokerActive(tb)}
                             className="btn-outline"
-                            style={{ padding: '4px 9px', fontSize: '0.72rem' }}
+                            style={{ padding: '4px 9px', fontSize: '0.74rem' }}
                           >
                             {tb.active ? 'Désactiver' : 'Activer'}
                           </button>
@@ -2228,6 +2223,11 @@ export default function TeamZoneView({
           broker={broker}
           onClose={() => setNdaModalTarget(null)}
         />
+      )}
+
+      {/* MODALE BESOIN D'AIDE */}
+      {showHelpModal && (
+        <HelpGuideModal onClose={() => setShowHelpModal(false)} />
       )}
     </main>
   );

@@ -148,10 +148,10 @@ export default function AcademyTab({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', marginBottom: '20px' }}>
         <div>
           <h2 className="serif-title" style={{ fontSize: '1.75rem', fontWeight: 600 }}>
-            Académie & Guides SOP Himalaya
+            Guides pratiques &amp; Modèles de messages
           </h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-            Protocoles internes (OACIQ, Pourvoiries, SCHL APH Select), scripts pré-remplis à votre nom et checklists Due Diligence.
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            Nos méthodes maison, des messages prêts à envoyer (avec votre nom et téléphone déjà remplis) et des listes de vérification.
           </p>
         </div>
 
@@ -163,9 +163,9 @@ export default function AcademyTab({
               setAddFormOpen(prev => !prev);
             }}
             className="btn-gold"
-            style={{ padding: '8px 14px', fontSize: '0.8rem' }}
+            style={{ padding: '8px 14px', fontSize: '0.82rem' }}
           >
-            <Plus size={14} /> {addFormOpen ? 'Fermer' : `Ajouter un ${subTab === 'scripts' ? 'script' : 'guide SOP'}`}
+            <Plus size={14} /> {addFormOpen ? 'Fermer' : `Ajouter un ${subTab === 'scripts' ? 'modèle' : 'guide'}`}
           </button>
         )}
       </div>
@@ -173,9 +173,9 @@ export default function AcademyTab({
       {/* Sous-onglets */}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px' }}>
         {[
-          { id: 'sop', icon: BookOpen, label: `Guides SOP (${sops.length})` },
-          { id: 'scripts', icon: MessageSquareText, label: `Scripts & Courriels (${scripts.length})` },
-          { id: 'checklists', icon: CheckSquare, label: `Checklists Due Diligence (${PORTAL_CHECKLISTS.length})` }
+          { id: 'sop', icon: BookOpen, label: `Guides pratiques (${sops.length})` },
+          { id: 'scripts', icon: MessageSquareText, label: `Modèles d’appels & courriels (${scripts.length})` },
+          { id: 'checklists', icon: CheckSquare, label: `Listes de vérification (${PORTAL_CHECKLISTS.length})` }
         ].map(t => {
           const Icon = t.icon;
           const active = subTab === t.id;
@@ -382,9 +382,12 @@ export default function AcademyTab({
         </div>
       )}
 
-      {/* VUE 2 : SCRIPTS & COURRIELS */}
+      {/* VUE 2 : MODÈLES D'APPELS & COURRIELS */}
       {subTab === 'scripts' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div style={{ background: 'rgba(200,164,93,0.07)', border: '1px solid rgba(200,164,93,0.3)', borderRadius: '10px', padding: '11px 16px', fontSize: '0.84rem', color: 'var(--gold-light)' }}>
+            Votre nom (<strong>{broker?.name}</strong>) et votre téléphone sont déjà remplis dans chaque modèle. Ajoutez simplement le nom du client ou le secteur ci-dessous si vous le souhaitez :
+          </div>
           <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-gold)', borderRadius: '10px', padding: '14px 16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '10px' }}>
             <input
               type="text"
@@ -447,7 +450,7 @@ export default function AcademyTab({
                       style={{ flex: 1, justifyContent: 'center', padding: '7px 12px', fontSize: '0.78rem' }}
                     >
                       {copiedId === sc.id ? <Check size={14} /> : <Copy size={14} />}
-                      {copiedId === sc.id ? 'Copié avec vos coordonnées !' : 'Copier le script personnalisé'}
+                      {copiedId === sc.id ? 'Copié avec vos coordonnées !' : 'Copier le message personnalisé'}
                     </button>
                     {isAdmin && (
                       <button
