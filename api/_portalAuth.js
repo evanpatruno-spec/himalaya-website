@@ -155,10 +155,14 @@ export async function getAuthenticatedBroker(req, sql) {
   if (!payload || !sql) return null;
 
   const rows = await sql`
-    SELECT id, email, name, phone, photo, role, must_change_password, active
+    SELECT id, email, name, phone, photo, role, must_change_password, active, token_version
     FROM portal_brokers
     WHERE id = ${payload.sub} AND active = TRUE
     LIMIT 1
   `;
-  return rows.length > 0 ? sanitizeBrokerRow(rows[0]) : null;
+  if (rows.length === 0) return null;
+  if (Number(payload.tv || 1) !== Number(rows[0].token_version || 1)) {
+    return null;
+  }
+  return sanitizeBrokerRow(rows[0]);
 }

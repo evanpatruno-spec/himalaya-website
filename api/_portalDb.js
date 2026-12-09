@@ -468,7 +468,22 @@ export async function ensurePortalSchema() {
         password_hash TEXT NOT NULL,
         must_change_password BOOLEAN NOT NULL DEFAULT TRUE,
         active BOOLEAN NOT NULL DEFAULT TRUE,
+        token_version INTEGER NOT NULL DEFAULT 1,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await sql`
+      ALTER TABLE portal_brokers
+      ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 1
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS portal_login_attempts (
+        ip_key TEXT PRIMARY KEY,
+        fail_count INTEGER NOT NULL DEFAULT 0,
+        locked_until TIMESTAMPTZ,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;

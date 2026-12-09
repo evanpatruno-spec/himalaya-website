@@ -1564,3 +1564,220 @@ p, li {
     gap: 14px;
   }
 }
+
+/* ============================================================
+   PACK 3 : TOAST FLOTTANT, CONNEXION PRESTIGE, CONCEPTS 2 & 3
+============================================================ */
+@keyframes portalToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.portal-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 1500;
+  max-width: 420px;
+  min-width: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: rgba(15, 22, 32, 0.96);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(52, 211, 153, 0.52);
+  color: #a7f3d0;
+  font-size: 0.86rem;
+  font-weight: 500;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.58);
+  animation: portalToastIn 0.22s ease-out;
+}
+
+.portal-toast.error {
+  border-color: rgba(239, 68, 68, 0.58);
+  color: #fecaca;
+}
+
+/* Écran de connexion Prestige en 2 colonnes */
+.portal-login-shell {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  background: var(--bg-card);
+  border: 1px solid var(--border-gold);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.58);
+}
+
+.portal-login-visual {
+  position: relative;
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 36px;
+  background: #09090b;
+}
+
+.portal-login-visual-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.portal-login-visual-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(9, 9, 11, 0.28) 0%, rgba(9, 9, 11, 0.72) 52%, rgba(9, 9, 11, 0.95) 100%);
+}
+
+/* Concept 2 : Documents & Modèles en miniatures visuelles */
+.portal-doc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.portal-doc-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.portal-doc-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-gold);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+}
+
+.portal-doc-thumb {
+  position: relative;
+  height: 138px;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0c0e14;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.portal-doc-checkerboard {
+  background-color: #131722;
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.04) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.04) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
+.portal-doc-pdf-sheet {
+  width: 92px;
+  height: 112px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #faf8f2 0%, #ede7d6 100%);
+  border: 1px solid rgba(212, 175, 95, 0.65);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+.portal-doc-sign-mock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Concept 3 : Galerie Mes Propriétés Style Magazine 16:9 */
+.portal-prop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 20px;
+}
+
+.portal-prop-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.portal-prop-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-gold);
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.48);
+}
+
+.portal-prop-media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  background: #0d1017;
+}
+
+.portal-prop-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.portal-prop-card:hover .portal-prop-media img {
+  transform: scale(1.04);
+}
+
+.portal-prop-media-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(9, 9, 11, 0.55) 0%, rgba(9, 9, 11, 0.08) 42%, rgba(9, 9, 11, 0.92) 100%);
+  pointer-events: none;
+}
+
+@media (max-width: 860px) {
+  .portal-login-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .portal-login-visual {
+    min-height: 230px;
+    padding: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .portal-toast {
+    left: 14px;
+    right: 14px;
+    bottom: 16px;
+    max-width: none;
+  }
+
+  .portal-prop-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -6,22 +6,22 @@ export default function HelpGuideModal({ onClose }) {
     {
       icon: FolderDown,
       title: '1. Télécharger un document, un contrat ou un logo',
-      desc: 'Allez dans « Documents & Modèles ». Vous pouvez voir un aperçu avant de télécharger ou cliquer directement sur « Télécharger » pour l’enregistrer sur votre ordinateur.'
+      desc: 'Allez dans « Documents ». Vous pouvez voir un aperçu avant de télécharger ou cliquer directement sur « Télécharger » pour l’enregistrer sur votre ordinateur.'
     },
     {
       icon: Building2,
       title: '2. Ajouter une propriété privée ou à l’étranger',
-      desc: 'Dans « Mes propriétés », cliquez sur « + Ajouter une propriété privée ». Remplissez le titre, la ville, le prix, la description et choisissez vos photos. Dès que vous enregistrez, la fiche apparaît sur le site web (avec option de cacher l’adresse exacte).'
+      desc: 'Dans « Mes propriétés », cliquez sur « Ajouter une propriété privée ». Remplissez le titre, la ville, le prix, la description et choisissez vos photos. Dès que vous enregistrez, la fiche apparaît sur le site web (avec option de cacher l’adresse exacte).'
     },
     {
       icon: Sparkles,
       title: '3. Créer une affiche ou votre signature courriel',
-      desc: 'Ouvrez « Outils & Entraide » puis « Affiches, Signature & Code QR ». Choisissez simplement une de vos propriétés pour obtenir une image prête pour Facebook, Instagram ou LinkedIn, ou copiez votre signature courriel en 1 clic.'
+      desc: 'Ouvrez « Outils » puis « Affiches, Signature & Code QR ». Choisissez simplement une de vos propriétés pour obtenir une image prête pour Facebook, Instagram ou LinkedIn, ou copiez votre signature courriel en 1 clic.'
     },
     {
       icon: KeyRound,
       title: '4. Changer votre mot de passe',
-      desc: 'Allez dans « Mon profil » tout à droite. Entrez votre mot de passe actuel (au début : Himalaya2026!) puis choisissez votre mot de passe personnel.'
+      desc: 'Allez dans « Mon profil » tout à droite. Entrez votre mot de passe actuel (le mot de passe temporaire remis par la direction) puis choisissez votre mot de passe personnel.'
     }
   ];
 

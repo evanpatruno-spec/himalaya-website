@@ -39,6 +39,7 @@ export default function AcademyTab({
   const [newSummary, setNewSummary] = useState('');
   const [newBodyText, setNewBodyText] = useState('');
   const [savingItem, setSavingItem] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
   // Checklists interactives persistées par courtier
   const storageKey = `himalaya_portal_chk_${broker?.id || 'default'}`;
@@ -331,15 +332,36 @@ export default function AcademyTab({
                   </div>
 
                   {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => onDeleteAcademyItem(sop.id)}
-                      className="btn-outline"
-                      title="Supprimer ce SOP"
-                      style={{ padding: '5px 9px', borderColor: 'rgba(239,68,68,0.35)', color: '#fca5a5' }}
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                    confirmDeleteId === sop.id ? (
+                      <div style={{ display: 'flex', gap: '4px' }}>
+                        <button
+                          type="button"
+                          onClick={() => { onDeleteAcademyItem(sop.id); setConfirmDeleteId(null); }}
+                          className="btn-outline"
+                          style={{ padding: '5px 10px', fontSize: '0.72rem', borderColor: '#ef4444', color: '#fca5a5' }}
+                        >
+                          Confirmer
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="btn-outline"
+                          style={{ padding: '5px 8px', fontSize: '0.72rem' }}
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(sop.id)}
+                        className="btn-outline"
+                        title="Supprimer ce SOP"
+                        style={{ padding: '5px 9px', borderColor: 'rgba(239,68,68,0.35)', color: '#fca5a5' }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )
                   )}
                 </div>
 
@@ -453,14 +475,36 @@ export default function AcademyTab({
                       {copiedId === sc.id ? 'Copié avec vos coordonnées !' : 'Copier le message personnalisé'}
                     </button>
                     {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteAcademyItem(sc.id)}
-                        className="btn-outline"
-                        style={{ padding: '7px 10px', borderColor: 'rgba(239,68,68,0.35)', color: '#fca5a5' }}
-                      >
-                        <Trash2 size={13} />
-                      </button>
+                      confirmDeleteId === sc.id ? (
+                        <div style={{ display: 'flex', gap: '4px' }}>
+                          <button
+                            type="button"
+                            onClick={() => { onDeleteAcademyItem(sc.id); setConfirmDeleteId(null); }}
+                            className="btn-outline"
+                            style={{ padding: '6px 10px', fontSize: '0.72rem', borderColor: '#ef4444', color: '#fca5a5' }}
+                          >
+                            Confirmer
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="btn-outline"
+                            style={{ padding: '6px 8px', fontSize: '0.72rem' }}
+                          >
+                            Annuler
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(sc.id)}
+                          className="btn-outline"
+                          title="Supprimer ce modèle"
+                          style={{ padding: '7px 10px', borderColor: 'rgba(239,68,68,0.35)', color: '#fca5a5' }}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )
                     )}
                   </div>
                 </div>

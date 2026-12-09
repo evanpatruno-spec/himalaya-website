@@ -190,11 +190,15 @@ export function readFileAsBase64(file) {
 }
 
 /**
- * Compresse automatiquement les photos côté navigateur (max 1600px, JPEG 82 %)
- * pour économiser le stockage gratuit Vercel Blob tout en gardant un rendu HD.
+ * Compresse automatiquement les photos côté navigateur (max 1600px, JPEG 82 %, avec palier 1280px/68 % si > 3,4 Mo)
+ * pour éviter les erreurs 413 sur mobile et économiser le stockage Vercel Blob.
  */
 export async function compressImageToBase64(file, maxDim = 1600, quality = 0.82) {
   if (!file || !String(file.type || '').startsWith('image/') || file.type === 'image/svg+xml') {
+    const ext = String(file?.name || '').toLowerCase();
+    if (ext.endsWith('.heic') || ext.endsWith('.heif')) {
+      throw new Error('Format iPhone HEIC non pris en charge directement par ce navigateur. Enregistrez la photo en JPG ou PNG avant de l’envoyer.');
+    }
     return readFileAsBase64(file);
   }
 
@@ -203,29 +207,36 @@ export async function compressImageToBase64(file, maxDim = 1600, quality = 0.82)
     const img = new Image();
     img.onload = () => {
       try {
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          const ratio = Math.min(maxDim / width, maxDim / height);
-          width = Math.round(width * ratio);
-          height = Math.round(height * ratio);
+        const renderVariant = (dimLimit, q) => {
+          let { width, height } = img;
+          if (width > dimLimit || height > dimLimit) {
+            const ratio = Math.min(dimLimit / width, dimLimit / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', q);
+          const base64 = dataUrl.split(',')[1];
+          return { base64, size: Math.round((base64.length * 3) / 4) };
+        };
+
+        let result = renderVariant(maxDim, quality);
+        if (result.size > 3.4 * 1024 * 1024) {
+          result = renderVariant(1280, 0.68);
         }
 
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const dataUrl = canvas.toDataURL('image/jpeg', quality);
-        const base64 = dataUrl.split(',')[1];
         const safeBaseName = String(file.name || 'photo').replace(/\.[^.]+$/, '');
         URL.revokeObjectURL(imgUrl);
 
         resolve({
-          base64,
+          base64: result.base64,
           mimeType: 'image/jpeg',
           fileName: `${safeBaseName}.jpg`,
-          size: Math.round((base64.length * 3) / 4)
+          size: result.size
         });
       } catch (err) {
         URL.revokeObjectURL(imgUrl);
@@ -234,10 +245,23 @@ export async function compressImageToBase64(file, maxDim = 1600, quality = 0.82)
     };
     img.onerror = () => {
       URL.revokeObjectURL(imgUrl);
+      const ext = String(file?.name || '').toLowerCase();
+      if (ext.endsWith('.heic') || ext.endsWith('.heif') || String(file?.type || '').includes('heic')) {
+        reject(new Error('Format iPhone HEIC non pris en charge directement par ce navigateur. Enregistrez la photo en JPG ou PNG avant de l’envoyer.'));
+        return;
+      }
       readFileAsBase64(file).then(resolve).catch(reject);
     };
     img.src = imgUrl;
   });
+}
+
+export async function prepareKitFilePayload(file) {
+  const compressible = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+  if (file && compressible.has(String(file.type || '').toLowerCase())) {
+    return compressImageToBase64(file, 1600, 0.85);
+  }
+  return readFileAsBase64(file);
 }
 
 export async function uploadPortalListingPhoto(file) {

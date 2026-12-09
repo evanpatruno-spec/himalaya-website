@@ -434,8 +434,9 @@ export default function CockpitTab({
             >
               <div style={{ display: 'flex', gap: '12px', padding: '14px' }}>
                 <img
-                  src={deal.main_photo || 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=400&q=70'}
+                  src={deal.main_photo || '/gx/portal/tile-private-listing.jpg'}
                   alt={deal.title}
+                  onError={e => { e.target.src = '/gx/portal/tile-private-listing.jpg'; }}
                   style={{ width: '88px', height: '72px', objectFit: 'cover', borderRadius: '6px', flexShrink: 0 }}
                 />
                 <div style={{ minWidth: 0, flex: 1 }}>

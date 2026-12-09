@@ -20,6 +20,84 @@ function normalizeCountry(rawCountry) {
   return val;
 }
 
+const CITY_GEO_FALLBACKS = {
+  montreal: [45.5017, -73.5673],
+  quebec: [46.8139, -71.208],
+  laval: [45.6066, -73.7124],
+  longueuil: [45.5312, -73.5181],
+  gatineau: [45.4765, -75.7013],
+  sherbrooke: [45.4042, -71.8929],
+  'trois-rivieres': [46.3432, -72.5432],
+  saguenay: [48.4279, -71.0685],
+  'saint-sauveur': [45.8965, -74.1604],
+  'mont-tremblant': [46.1185, -74.5962],
+  magog: [45.2667, -72.15],
+  bromont: [45.3168, -72.6499],
+  rimouski: [48.4489, -68.5236],
+  'rouyn-noranda': [48.2366, -79.0231],
+  "val-d'or": [48.0975, -77.7974],
+  'las terrenas': [19.311, -69.5428],
+  'punta cana': [18.5601, -68.3725],
+  'santo domingo': [18.4861, -69.9312],
+  cabarete: [19.7498, -70.4083],
+  sosua: [19.7522, -70.5199],
+  tulum: [20.2114, -87.4654],
+  'playa del carmen': [20.6296, -87.0739],
+  cancun: [21.1619, -86.8515],
+  paris: [48.8566, 2.3522],
+  miami: [25.7617, -80.1918]
+};
+
+async function geocodeCityLocation(city, region, country) {
+  const norm = (s) =>
+    String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+
+  const queryParts = [city, region && norm(region) !== norm(city) ? region : '', country].filter(Boolean);
+  const query = queryParts.join(', ');
+
+  if (query) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 2500);
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
+      const resp = await fetch(url, {
+        signal: ctrl.signal,
+        headers: { 'User-Agent': 'ImmobilierHimalayaPortal/1.0' }
+      });
+      if (resp.ok) {
+        const arr = await resp.json().catch(() => []);
+        if (Array.isArray(arr) && arr[0]) {
+          const parsedLat = Number(arr[0].lat);
+          const parsedLng = Number(arr[0].lon);
+          if (Number.isFinite(parsedLat) && Number.isFinite(parsedLng)) {
+            return { lat: parsedLat, lng: parsedLng };
+          }
+        }
+      }
+    } catch {
+      // fallback dictionnaire local
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const cityKey = norm(city);
+  if (CITY_GEO_FALLBACKS[cityKey]) {
+    const [lat, lng] = CITY_GEO_FALLBACKS[cityKey];
+    return { lat, lng };
+  }
+  const regionKey = norm(region);
+  if (CITY_GEO_FALLBACKS[regionKey]) {
+    const [lat, lng] = CITY_GEO_FALLBACKS[regionKey];
+    return { lat, lng };
+  }
+  return { lat: 45.5017, lng: -73.5673 };
+}
+
 function buildPriceLabels(priceNum, currency, transactionType, addTaxes) {
   const curr = ['CAD', 'USD', 'EUR'].includes(currency) ? currency : 'CAD';
   const symbol = curr === 'EUR' ? '€' : '$';
@@ -187,8 +265,11 @@ export default async function handler(req, res) {
       const requireNda = Boolean(body.require_nda);
       const photos = Array.isArray(body.photos) ? body.photos.filter((u) => typeof u === 'string' && u.trim()) : [];
       const specs = body.specs && typeof body.specs === 'object' ? body.specs : {};
-      const lat = Number.isFinite(Number(body.lat)) ? Number(body.lat) : 45.5017;
-      const lng = Number.isFinite(Number(body.lng)) ? Number(body.lng) : -73.5673;
+      const hasExplicitCoords =
+        body.lat !== undefined && body.lng !== undefined && Number.isFinite(Number(body.lat)) && Number.isFinite(Number(body.lng));
+      const { lat, lng } = hasExplicitCoords
+        ? { lat: Number(body.lat), lng: Number(body.lng) }
+        : await geocodeCityLocation(city, region, country);
 
       const id = `custom_${randomBytes(6).toString('hex')}`;
       const prefix = listingKind === 'international' ? 'HM-INT-' : 'HM-OFF-';
@@ -278,8 +359,21 @@ export default async function handler(req, res) {
       const requireNda = body.require_nda !== undefined ? Boolean(body.require_nda) : Boolean(existing.require_nda);
       const photos = Array.isArray(body.photos) ? body.photos.filter((u) => typeof u === 'string' && u.trim()) : existing.photos_json;
       const specs = body.specs && typeof body.specs === 'object' ? body.specs : existing.specs_json;
-      const lat = body.lat !== undefined && Number.isFinite(Number(body.lat)) ? Number(body.lat) : existing.lat;
-      const lng = body.lng !== undefined && Number.isFinite(Number(body.lng)) ? Number(body.lng) : existing.lng;
+      const hasExplicitCoords =
+        body.lat !== undefined && body.lng !== undefined && Number.isFinite(Number(body.lat)) && Number.isFinite(Number(body.lng));
+      const locationChanged =
+        city.toLowerCase() !== String(existing.city || '').trim().toLowerCase() ||
+        country.toLowerCase() !== String(existing.country || '').trim().toLowerCase();
+      let lat = existing.lat;
+      let lng = existing.lng;
+      if (hasExplicitCoords) {
+        lat = Number(body.lat);
+        lng = Number(body.lng);
+      } else if (locationChanged) {
+        const geo = await geocodeCityLocation(city, region, country);
+        lat = geo.lat;
+        lng = geo.lng;
+      }
 
       const updated = await sql`
         UPDATE portal_custom_listings

@@ -15,7 +15,6 @@ const ALLOWED_KIT_MIME = new Set([
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'application/vnd.ms-excel.sheet.macroenabled.12',
-  'text/html',
   'application/zip'
 ]);
 
