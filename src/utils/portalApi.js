@@ -78,6 +78,74 @@ export function deleteKitDoc(id) {
   });
 }
 
+export function trackKitDocDownload(id) {
+  return apiJson('/api/kit-docs', {
+    method: 'PATCH',
+    body: JSON.stringify({ action: 'track_download', id })
+  });
+}
+
+export function fetchPortalHub() {
+  return apiJson('/api/portal-hub', { method: 'GET' });
+}
+
+export function createAnnouncement(payload) {
+  return apiJson('/api/portal-hub', {
+    method: 'POST',
+    body: JSON.stringify({ resource: 'announcement', ...payload })
+  });
+}
+
+export function toggleAnnouncementPin(id, pinned) {
+  return apiJson('/api/portal-hub', {
+    method: 'PATCH',
+    body: JSON.stringify({ resource: 'announcement', id, pinned })
+  });
+}
+
+export function deleteAnnouncement(id) {
+  return apiJson(`/api/portal-hub?resource=announcement&id=${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+}
+
+export function createBuyerRequest(payload) {
+  return apiJson('/api/portal-hub', {
+    method: 'POST',
+    body: JSON.stringify({ resource: 'buyer_request', ...payload })
+  });
+}
+
+export function updateBuyerRequest(payload) {
+  return apiJson('/api/portal-hub', {
+    method: 'PATCH',
+    body: JSON.stringify({ resource: 'buyer_request', ...payload })
+  });
+}
+
+export function deleteBuyerRequest(id) {
+  return apiJson(`/api/portal-hub?resource=buyer_request&id=${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+}
+
+export function fetchAcademyItems() {
+  return apiJson('/api/portal-academy', { method: 'GET' });
+}
+
+export function saveAcademyItem(payload) {
+  return apiJson('/api/portal-academy', {
+    method: payload.id ? 'PUT' : 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
+export function deleteAcademyItem(id) {
+  return apiJson(`/api/portal-academy?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+}
+
 export function fetchCustomListings({ mine = false } = {}) {
   const qs = mine ? '?mine=1' : '';
   return apiJson(`/api/custom-listings${qs}`, { method: 'GET' });

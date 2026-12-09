@@ -25,7 +25,14 @@ import {
   UserPlus,
   Image as ImageIcon,
   Star,
-  AlertCircle
+  AlertCircle,
+  LayoutDashboard,
+  Users,
+  BookOpen,
+  FileSignature,
+  Search,
+  Eye,
+  X
 } from 'lucide-react';
 import { tr } from '../data/translations';
 import {
@@ -46,19 +53,37 @@ import {
   fetchKitDocs,
   uploadKitDoc,
   deleteKitDoc,
+  trackKitDocDownload,
   fetchCustomListings,
   createCustomListing,
   updateCustomListing,
   deleteCustomListing,
   uploadPortalListingPhoto,
-  readFileAsBase64
+  readFileAsBase64,
+  fetchPortalHub,
+  createAnnouncement,
+  toggleAnnouncementPin,
+  deleteAnnouncement,
+  createBuyerRequest,
+  updateBuyerRequest,
+  deleteBuyerRequest,
+  fetchAcademyItems,
+  saveAcademyItem,
+  deleteAcademyItem
 } from '../utils/portalApi';
+import CockpitTab from './portal/CockpitTab';
+import MarketingStudioTab from './portal/MarketingStudioTab';
+import MatchmakingTab from './portal/MatchmakingTab';
+import AcademyTab from './portal/AcademyTab';
+import NdaGeneratorModal from './portal/NdaGeneratorModal';
 
 const KIT_CATEGORIES = [
   'Pancartes & Visuels',
   'Contrats & Mandats',
   'NDA & OACIQ',
   'Logos & Charte',
+  'Médias & Franchises',
+  'Outils & Chiffriers',
   'Guides'
 ];
 
@@ -115,6 +140,7 @@ function formatBytes(bytes) {
 
 export default function TeamZoneView({
   lang = 'FR',
+  allDeals = [],
   webLeads = [],
   onLeadsUpdated,
   activeDealsCount = 0,
@@ -131,13 +157,22 @@ export default function TeamZoneView({
   const [loggingIn, setLoggingIn] = useState(false);
 
   // Navigation interne du portail
-  const [activeTab, setActiveTab] = useState('kit');
+  const [activeTab, setActiveTab] = useState('cockpit');
   const [bannerMsg, setBannerMsg] = useState(null); // { type: 'success' | 'error', text: string }
+
+  // Hub (Babillard + Bourse Acheteurs), Académie, Studio & NDA
+  const [announcements, setAnnouncements] = useState([]);
+  const [buyerRequests, setBuyerRequests] = useState([]);
+  const [academyItems, setAcademyItems] = useState([]);
+  const [studioPreselectedDeal, setStudioPreselectedDeal] = useState(null);
+  const [ndaModalTarget, setNdaModalTarget] = useState(null); // null | { deal }
 
   // Kit de base Himalaya
   const [kitDocs, setKitDocs] = useState([]);
   const [kitLoading, setKitLoading] = useState(false);
   const [kitCatFilter, setKitCatFilter] = useState('all');
+  const [kitSearch, setKitSearch] = useState('');
+  const [previewKitDoc, setPreviewKitDoc] = useState(null);
   const [kitFormOpen, setKitFormOpen] = useState(false);
   const [kitTitle, setKitTitle] = useState('');
   const [kitCategory, setKitCategory] = useState('Pancartes & Visuels');
@@ -184,12 +219,17 @@ export default function TeamZoneView({
     setKitLoading(true);
     setDealsLoading(true);
     try {
-      const [kitRes, dealsRes] = await Promise.all([
+      const [kitRes, dealsRes, hubRes, academyRes] = await Promise.all([
         fetchKitDocs(),
-        fetchCustomListings({ mine: true })
+        fetchCustomListings({ mine: true }),
+        fetchPortalHub().catch(() => ({ announcements: [], buyerRequests: [] })),
+        fetchAcademyItems().catch(() => ({ items: [] }))
       ]);
       setKitDocs(kitRes.docs || []);
       setCustomDeals(dealsRes.deals || []);
+      setAnnouncements(hubRes.announcements || []);
+      setBuyerRequests(hubRes.buyerRequests || []);
+      setAcademyItems(academyRes.items || []);
       if (activeBroker.role === 'admin') {
         const teamRes = await fetchPortalSession({ listBrokers: true }).catch(() => null);
         if (teamRes?.brokers) setTeamBrokers(teamRes.brokers);
@@ -240,15 +280,92 @@ export default function TeamZoneView({
     setBroker(null);
     setKitDocs([]);
     setCustomDeals([]);
+    setAnnouncements([]);
+    setBuyerRequests([]);
+    setAcademyItems([]);
     setTeamBrokers([]);
     setBannerMsg(null);
   };
 
   // --- Kit Himalaya ---
   const filteredKitDocs = useMemo(() => {
-    if (kitCatFilter === 'all') return kitDocs;
-    return kitDocs.filter(d => d.category === kitCatFilter);
-  }, [kitDocs, kitCatFilter]);
+    const q = kitSearch.trim().toLowerCase();
+    return kitDocs.filter(d => {
+      if (kitCatFilter !== 'all' && d.category !== kitCatFilter) return false;
+      if (!q) return true;
+      return `${d.title} ${d.description || ''} ${d.category} ${d.file_name || ''}`.toLowerCase().includes(q);
+    });
+  }, [kitDocs, kitCatFilter, kitSearch]);
+
+  const handleKitDownload = (doc) => {
+    if (!doc?.id) return;
+    trackKitDocDownload(doc.id)
+      .then(res => {
+        if (res?.download_count != null) {
+          setKitDocs(prev => prev.map(d => (d.id === doc.id ? { ...d, download_count: res.download_count } : d)));
+        }
+      })
+      .catch(() => {});
+  };
+
+  // --- Hub (Babillard + Bourse Acheteurs) & Académie ---
+  const handleCreateAnnouncement = async (payload) => {
+    const res = await createAnnouncement(payload);
+    setAnnouncements(prev => {
+      const next = [res.announcement, ...prev];
+      next.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+      return next;
+    });
+    notify('Annonce publiée sur le babillard de la Direction.');
+  };
+
+  const handleTogglePinAnnouncement = async (id, pinned) => {
+    const res = await toggleAnnouncementPin(id, pinned);
+    setAnnouncements(prev => {
+      const next = prev.map(a => (a.id === id ? res.announcement : a));
+      next.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+      return next;
+    });
+  };
+
+  const handleDeleteAnnouncement = async (id) => {
+    await deleteAnnouncement(id);
+    setAnnouncements(prev => prev.filter(a => a.id !== id));
+    notify('Annonce supprimée.');
+  };
+
+  const handleCreateBuyerRequest = async (payload) => {
+    const res = await createBuyerRequest(payload);
+    setBuyerRequests(prev => [res.buyerRequest, ...prev]);
+    notify('Recherche acheteur publiée sur la bourse interne.');
+  };
+
+  const handleUpdateBuyerRequest = async (payload) => {
+    const res = await updateBuyerRequest(payload);
+    setBuyerRequests(prev => prev.map(r => (r.id === res.buyerRequest.id ? res.buyerRequest : r)));
+    notify('Recherche acheteur mise à jour.');
+  };
+
+  const handleDeleteBuyerRequest = async (id) => {
+    await deleteBuyerRequest(id);
+    setBuyerRequests(prev => prev.filter(r => r.id !== id));
+    notify('Recherche acheteur supprimée.');
+  };
+
+  const handleSaveAcademyItem = async (payload) => {
+    const res = await saveAcademyItem(payload);
+    setAcademyItems(prev => {
+      const exists = prev.some(i => i.id === res.item.id);
+      return exists ? prev.map(i => (i.id === res.item.id ? res.item : i)) : [...prev, res.item];
+    });
+    notify('Contenu enregistré dans l’Académie Himalaya.');
+  };
+
+  const handleDeleteAcademyItem = async (id) => {
+    await deleteAcademyItem(id);
+    setAcademyItems(prev => prev.filter(i => i.id !== id));
+    notify('Élément supprimé de l’Académie.');
+  };
 
   const handleAddKitDoc = async (e) => {
     e.preventDefault();
@@ -833,8 +950,12 @@ export default function TeamZoneView({
         {/* ONGLETS DU PORTAIL */}
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '28px' }}>
           {[
-            { id: 'kit', icon: FolderDown, label: `Kit de base Himalaya (${kitDocs.length})` },
-            { id: 'listings', icon: Building2, label: `Hors-Centris & International (${customDeals.length})` },
+            { id: 'cockpit', icon: LayoutDashboard, label: 'Cockpit' },
+            { id: 'kit', icon: FolderDown, label: `Kit Himalaya (${kitDocs.length})` },
+            { id: 'studio', icon: Sparkles, label: 'Studio Marketing' },
+            { id: 'listings', icon: Building2, label: `Hors-Centris & Intl (${customDeals.length})` },
+            { id: 'matchmaking', icon: Users, label: `Bourse Acheteurs (${buyerRequests.filter(r => r.status === 'Actif').length})` },
+            { id: 'academy', icon: BookOpen, label: `Académie SOP (${academyItems.length})` },
             { id: 'crm', icon: Database, label: `Prospects & CRM (${filteredLeads.length})` },
             { id: 'account', icon: KeyRound, label: isAdmin ? 'Mon compte & Équipe' : 'Mon compte' }
           ].map(tab => {
@@ -846,13 +967,36 @@ export default function TeamZoneView({
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={active ? 'btn-gold' : 'btn-outline'}
-                style={{ padding: '9px 16px', fontSize: '0.84rem' }}
+                style={{ padding: '8px 14px', fontSize: '0.8rem' }}
               >
-                <Icon size={15} /> {tab.label}
+                <Icon size={14} /> {tab.label}
               </button>
             );
           })}
         </div>
+
+        {/* ============================================================
+            ONGLET 0 : COCKPIT COURTIEUR
+        ============================================================ */}
+        {activeTab === 'cockpit' && (
+          <CockpitTab
+            broker={broker}
+            allDeals={allDeals}
+            announcements={announcements}
+            buyerRequests={buyerRequests}
+            onCreateAnnouncement={handleCreateAnnouncement}
+            onTogglePinAnnouncement={handleTogglePinAnnouncement}
+            onDeleteAnnouncement={handleDeleteAnnouncement}
+            onOpenDeal={onOpenDeal}
+            onOpenNdaModal={(d) => setNdaModalTarget({ deal: d })}
+            onOpenStudioForDeal={(d) => {
+              setStudioPreselectedDeal(d);
+              setActiveTab('studio');
+            }}
+            onGoToTab={setActiveTab}
+            notify={notify}
+          />
+        )}
 
         {/* ============================================================
             ONGLET 1 : KIT DE BASE HIMALAYA
@@ -865,20 +1009,30 @@ export default function TeamZoneView({
                   Kit de base Himalaya
                 </h2>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-                  Modèles de pancartes, contrats, NDA, avis OACIQ/AMF et logos officiels prêts à télécharger.
+                  Pancartes, charte imprimeur, contrats, NDA, chiffrier MREX, vidéo, logos officiels et franchises clientes.
                 </p>
               </div>
 
-              {isAdmin && (
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
-                  onClick={() => setKitFormOpen(prev => !prev)}
-                  className="btn-gold"
-                  style={{ padding: '9px 16px', fontSize: '0.82rem' }}
+                  onClick={() => setNdaModalTarget({ deal: null })}
+                  className="btn-outline"
+                  style={{ padding: '9px 14px', fontSize: '0.82rem', borderColor: 'var(--border-gold)', color: 'var(--gold-light)' }}
                 >
-                  <Plus size={15} /> {kitFormOpen ? 'Fermer le formulaire' : 'Ajouter un fichier au Kit'}
+                  <FileSignature size={15} /> Générateur NDA PDF
                 </button>
-              )}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setKitFormOpen(prev => !prev)}
+                    className="btn-gold"
+                    style={{ padding: '9px 16px', fontSize: '0.82rem' }}
+                  >
+                    <Plus size={15} /> {kitFormOpen ? 'Fermer le formulaire' : 'Ajouter un fichier au Kit'}
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Formulaire d'ajout Admin */}
@@ -940,12 +1094,12 @@ export default function TeamZoneView({
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
-                    Téléverser un fichier (PDF, PNG, SVG, DOCX, XLSX, ZIP — max 4 Mo)
+                    Téléverser un fichier (PDF, PNG, SVG, DOCX, XLSX, XLSM, ZIP — max 4 Mo)
                   </label>
                   <input
                     type="file"
                     className="form-control"
-                    accept=".pdf,.png,.jpg,.jpeg,.webp,.svg,.doc,.docx,.xlsx,.zip"
+                    accept=".pdf,.png,.jpg,.jpeg,.webp,.svg,.doc,.docx,.xlsx,.xlsm,.html,.zip"
                     onChange={e => setKitFile(e.target.files?.[0] || null)}
                   />
                 </div>
@@ -971,19 +1125,33 @@ export default function TeamZoneView({
               </form>
             )}
 
-            {/* Filtres de catégories du Kit */}
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px' }}>
-              {['all', ...KIT_CATEGORIES].map(cat => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setKitCatFilter(cat)}
-                  className={kitCatFilter === cat ? 'btn-gold' : 'btn-outline'}
-                  style={{ padding: '5px 12px', fontSize: '0.76rem' }}
-                >
-                  {cat === 'all' ? 'Tous les documents' : cat}
-                </button>
-              ))}
+            {/* Barre de recherche & Filtres de catégories du Kit */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {['all', ...KIT_CATEGORIES].map(cat => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setKitCatFilter(cat)}
+                    className={kitCatFilter === cat ? 'btn-gold' : 'btn-outline'}
+                    style={{ padding: '5px 12px', fontSize: '0.76rem' }}
+                  >
+                    {cat === 'all' ? 'Tous' : cat}
+                  </button>
+                ))}
+              </div>
+
+              <div style={{ position: 'relative', minWidth: '240px' }}>
+                <Search size={14} color="var(--gold)" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="Rechercher dans le Kit..."
+                  style={{ paddingLeft: '32px', fontSize: '0.82rem' }}
+                  value={kitSearch}
+                  onChange={e => setKitSearch(e.target.value)}
+                />
+              </div>
             </div>
 
             {kitLoading ? (
@@ -1011,6 +1179,7 @@ export default function TeamZoneView({
                         <span className="badge-gold">{doc.category}</span>
                         <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                           {formatBytes(doc.file_size)}
+                          {Number(doc.download_count) > 0 ? ` • ${doc.download_count} tél.` : ''}
                         </span>
                       </div>
                       <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#fff', marginBottom: '6px', display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
@@ -1025,11 +1194,26 @@ export default function TeamZoneView({
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                      {(String(doc.mime_type || '').startsWith('image/') ||
+                        doc.mime_type === 'application/pdf' ||
+                        doc.mime_type === 'text/html' ||
+                        String(doc.mime_type || '').startsWith('video/')) && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewKitDoc(doc)}
+                          className="btn-outline"
+                          title="Aperçu intégré"
+                          style={{ padding: '7px 10px', fontSize: '0.78rem' }}
+                        >
+                          <Eye size={14} />
+                        </button>
+                      )}
                       <a
                         href={doc.file_url}
                         target="_blank"
                         rel="noreferrer"
                         download={doc.file_name}
+                        onClick={() => handleKitDownload(doc)}
                         className="btn-gold"
                         style={{ flex: 1, justifyContent: 'center', padding: '7px 12px', fontSize: '0.78rem' }}
                       >
@@ -1764,6 +1948,45 @@ export default function TeamZoneView({
         )}
 
         {/* ============================================================
+            ONGLET : STUDIO MARKETING COURTIER
+        ============================================================ */}
+        {activeTab === 'studio' && (
+          <MarketingStudioTab
+            broker={broker}
+            allDeals={allDeals}
+            preselectedDeal={studioPreselectedDeal}
+            notify={notify}
+          />
+        )}
+
+        {/* ============================================================
+            ONGLET : BOURSE ACHETEURS (MATCHMAKING INTERNE)
+        ============================================================ */}
+        {activeTab === 'matchmaking' && (
+          <MatchmakingTab
+            broker={broker}
+            buyerRequests={buyerRequests}
+            onCreateRequest={handleCreateBuyerRequest}
+            onUpdateRequest={handleUpdateBuyerRequest}
+            onDeleteRequest={handleDeleteBuyerRequest}
+            notify={notify}
+          />
+        )}
+
+        {/* ============================================================
+            ONGLET : ACADÉMIE & GUIDES SOP HIMALAYA
+        ============================================================ */}
+        {activeTab === 'academy' && (
+          <AcademyTab
+            broker={broker}
+            academyItems={academyItems}
+            onSaveAcademyItem={handleSaveAcademyItem}
+            onDeleteAcademyItem={handleDeleteAcademyItem}
+            notify={notify}
+          />
+        )}
+
+        {/* ============================================================
             ONGLET 4 : MON COMPTE & ADMINISTRATION ÉQUIPE
         ============================================================ */}
         {activeTab === 'account' && (
@@ -1942,6 +2165,70 @@ export default function TeamZoneView({
           </section>
         )}
       </div>
+
+      {/* MODALE APERÇU INTÉGRÉ DOCUMENT KIT */}
+      {previewKitDoc && (
+        <div className="modal-backdrop" onClick={() => setPreviewKitDoc(null)} style={{ zIndex: 1200, padding: '24px 16px' }}>
+          <div className="modal-panel" onClick={e => e.stopPropagation()} style={{ maxWidth: '900px', padding: '22px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', paddingBottom: '12px', borderBottom: '1px solid var(--border-subtle)', marginBottom: '16px' }}>
+              <div>
+                <span className="badge-gold">{previewKitDoc.category}</span>
+                <h3 className="serif-title" style={{ fontSize: '1.35rem', fontWeight: 600, marginTop: '4px' }}>
+                  {previewKitDoc.title}
+                </h3>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <a
+                  href={previewKitDoc.file_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  download={previewKitDoc.file_name}
+                  onClick={() => handleKitDownload(previewKitDoc)}
+                  className="btn-gold"
+                  style={{ padding: '7px 14px', fontSize: '0.8rem' }}
+                >
+                  <Download size={14} /> Télécharger
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewKitDoc(null)}
+                  style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border-subtle)', color: '#fff', width: '34px', height: '34px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            {String(previewKitDoc.mime_type || '').startsWith('image/') && (
+              <div style={{ textAlign: 'center', background: '#09090b', padding: '24px', borderRadius: '8px' }}>
+                <img src={previewKitDoc.file_url} alt={previewKitDoc.title} style={{ maxWidth: '100%', maxHeight: '65vh', objectFit: 'contain' }} />
+              </div>
+            )}
+
+            {String(previewKitDoc.mime_type || '').startsWith('video/') && (
+              <video controls src={previewKitDoc.file_url} style={{ width: '100%', maxHeight: '65vh', borderRadius: '8px', background: '#000' }} />
+            )}
+
+            {(previewKitDoc.mime_type === 'application/pdf' || previewKitDoc.mime_type === 'text/html') && (
+              <iframe
+                src={previewKitDoc.file_url}
+                title={previewKitDoc.title}
+                style={{ width: '100%', height: '68vh', border: '1px solid var(--border-subtle)', borderRadius: '8px', background: '#fff' }}
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODALE GÉNÉRATEUR NDA PDF PRÉ-REMPLI */}
+      {ndaModalTarget && (
+        <NdaGeneratorModal
+          deal={ndaModalTarget.deal}
+          allDeals={allDeals}
+          broker={broker}
+          onClose={() => setNdaModalTarget(null)}
+        />
+      )}
     </main>
   );
 }

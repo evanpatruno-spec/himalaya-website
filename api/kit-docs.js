@@ -14,6 +14,8 @@ const ALLOWED_KIT_MIME = new Set([
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-excel.sheet.macroenabled.12',
+  'text/html',
   'application/zip'
 ]);
 
@@ -42,11 +44,30 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       const docs = await sql`
-        SELECT id, title, category, description, file_name, file_url, file_size, mime_type, uploaded_by, is_builtin, created_at
+        SELECT id, title, category, description, file_name, file_url, file_size, mime_type, uploaded_by, is_builtin, download_count, created_at
         FROM portal_kit_docs
         ORDER BY category ASC, created_at DESC
       `;
       return res.status(200).json({ ok: true, docs });
+    }
+
+    if (req.method === 'PATCH') {
+      const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+      const id = String(body.id || '').trim();
+      if (body.action === 'track_download' && id) {
+        const updated = await sql`
+          UPDATE portal_kit_docs
+          SET download_count = COALESCE(download_count, 0) + 1
+          WHERE id = ${id}
+          RETURNING id, download_count
+        `;
+        return res.status(200).json({
+          ok: true,
+          id,
+          download_count: updated[0]?.download_count ?? null
+        });
+      }
+      return res.status(400).json({ ok: false, error: 'Action invalide.' });
     }
 
     if (broker.role !== 'admin') {
@@ -96,7 +117,7 @@ export default async function handler(req, res) {
       const inserted = await sql`
         INSERT INTO portal_kit_docs (id, title, category, description, file_name, file_url, file_size, mime_type, uploaded_by, is_builtin)
         VALUES (${id}, ${title}, ${category}, ${description}, ${fileName}, ${fileUrl}, ${fileSize}, ${mimeType}, ${broker.name}, FALSE)
-        RETURNING id, title, category, description, file_name, file_url, file_size, mime_type, uploaded_by, is_builtin, created_at
+        RETURNING id, title, category, description, file_name, file_url, file_size, mime_type, uploaded_by, is_builtin, download_count, created_at
       `;
 
       return res.status(201).json({ ok: true, doc: inserted[0] });

@@ -842,6 +842,7 @@ export default function App() {
           <TeamZoneView
             lang={lang}
             t={t}
+            allDeals={liveDealsData}
             webLeads={webLeads}
             onLeadsUpdated={setWebLeads}
             activeDealsCount={liveDealsData.length}
