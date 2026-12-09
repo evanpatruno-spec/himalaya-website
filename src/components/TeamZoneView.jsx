@@ -31,7 +31,10 @@ import {
   deleteBuyerRequest,
   fetchAcademyItems,
   saveAcademyItem,
-  deleteAcademyItem
+  deleteAcademyItem,
+  fetchPortalLeads,
+  updatePortalLead,
+  deletePortalLead
 } from '../utils/portalApi';
 import BrokerLoginView from './portal/BrokerLoginView';
 import CockpitTab from './portal/CockpitTab';
@@ -162,6 +165,8 @@ export default function TeamZoneView({
   const [listingFormOpen, setListingFormOpen] = useState(false);
   const [listingForm, setListingForm] = useState(() => createEmptyListingForm());
   const [teamBrokers, setTeamBrokers] = useState([]);
+  const [cloudLeads, setCloudLeads] = useState([]);
+  const [leadsLoading, setLeadsLoading] = useState(false);
 
   const setActiveTab = (nextTab, { syncHash = true } = {}) => {
     if (!TAB_TO_HASH[nextTab]) return;
@@ -204,18 +209,21 @@ export default function TeamZoneView({
     if (!activeBroker) return;
     setKitLoading(true);
     setDealsLoading(true);
+    setLeadsLoading(true);
     try {
-      const [kitRes, dealsRes, hubRes, academyRes] = await Promise.all([
+      const [kitRes, dealsRes, hubRes, academyRes, leadsRes] = await Promise.all([
         fetchKitDocs(),
         fetchCustomListings({ mine: true }),
         fetchPortalHub().catch(() => ({ announcements: [], buyerRequests: [] })),
-        fetchAcademyItems().catch(() => ({ items: [] }))
+        fetchAcademyItems().catch(() => ({ items: [] })),
+        fetchPortalLeads().catch(() => ({ leads: [] }))
       ]);
       setKitDocs(kitRes.docs || []);
       setCustomDeals(dealsRes.deals || []);
       setAnnouncements(hubRes.announcements || []);
       setBuyerRequests(hubRes.buyerRequests || []);
       setAcademyItems(academyRes.items || []);
+      setCloudLeads(Array.isArray(leadsRes.leads) ? leadsRes.leads : []);
       if (activeBroker.role === 'admin') {
         const teamRes = await fetchPortalSession({ listBrokers: true }).catch(() => null);
         if (teamRes?.brokers) setTeamBrokers(teamRes.brokers);
@@ -225,6 +233,7 @@ export default function TeamZoneView({
     } finally {
       setKitLoading(false);
       setDealsLoading(false);
+      setLeadsLoading(false);
     }
   };
 
@@ -266,6 +275,7 @@ export default function TeamZoneView({
     setBuyerRequests([]);
     setAcademyItems([]);
     setTeamBrokers([]);
+    setCloudLeads([]);
     setToastMsg(null);
   };
 
@@ -332,9 +342,28 @@ export default function TeamZoneView({
     notify('Élément supprimé.');
   };
 
+  const handleUpdateLeadStatus = async (leadId, nextStatus) => {
+    const res = await updatePortalLead({ id: leadId, status: nextStatus });
+    setCloudLeads(prev => prev.map(l => (l.id === res.lead.id ? res.lead : l)));
+    notify(`Statut du prospect mis à jour : ${nextStatus}`);
+  };
+
+  const handleDeleteCloudLead = async (leadId) => {
+    await deletePortalLead(leadId);
+    setCloudLeads(prev => prev.filter(l => l.id !== leadId));
+    notify('Prospect supprimé.');
+  };
+
   const filteredLeads = useMemo(() => {
-    return Array.isArray(webLeads) ? webLeads : getStoredWebLeads();
-  }, [webLeads]);
+    const localList = Array.isArray(webLeads) ? webLeads : getStoredWebLeads();
+    const seen = new Set(cloudLeads.map(l => String(l.id)));
+    const merged = [...cloudLeads];
+    for (const loc of localList) {
+      if (!loc?.id || seen.has(String(loc.id))) continue;
+      merged.push({ ...loc, is_local_only: true, status: loc.status || 'Nouveau' });
+    }
+    return merged;
+  }, [cloudLeads, webLeads]);
 
   const crmUrl =
     typeof window !== 'undefined' &&
@@ -642,6 +671,9 @@ export default function TeamZoneView({
               teamBrokers={teamBrokers}
               setTeamBrokers={setTeamBrokers}
               filteredLeads={filteredLeads}
+              leadsLoading={leadsLoading}
+              onUpdateLeadStatus={handleUpdateLeadStatus}
+              onDeleteLead={handleDeleteCloudLead}
               crmUrl={crmUrl}
               notify={notify}
             />

@@ -12,6 +12,32 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/proprietes/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|facebookcatalog|LinkedInBot|linkedinbot|Twitterbot|twitterbot|WhatsApp|whatsapp|Slackbot|TelegramBot|Discordbot|Pinterest|Applebot|embedly).*"
+        }
+      ],
+      "destination": "/api/og-share?type=property&slug=:slug"
+    },
+    {
+      "source": "/courtiers/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|facebookcatalog|LinkedInBot|linkedinbot|Twitterbot|twitterbot|WhatsApp|whatsapp|Slackbot|TelegramBot|Discordbot|Pinterest|Applebot|embedly).*"
+        }
+      ],
+      "destination": "/api/og-share?type=broker&slug=:slug"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     },

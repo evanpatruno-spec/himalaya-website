@@ -1,27 +1,17 @@
+import { createHash } from 'node:crypto';
 import nodemailer from 'nodemailer';
+import { getAuthenticatedBroker } from './_portalAuth.js';
+import { ensurePortalSchema } from './_portalDb.js';
 
 /**
- * Vercel Serverless Function — Réception, Persistance Cloud & Notification en temps réel des prospects Himalaya
- * Route : GET / POST /api/leads
- *
- * Variables d'environnement supportées sur Vercel (optionnelles) :
- * - RESEND_API_KEY          : Clé API Resend (https://resend.com) pour envoi courriel transactionnel HTML
- * - RESEND_FROM_EMAIL       : Expéditeur Resend vérifié (défaut : Portail Himalaya <notifications@himalayacorp.com>)
- * - SMTP_HOST               : Hôte SMTP (ex. smtp.office365.com, smtp.gmail.com, mail.himalayacorp.com)
- * - SMTP_PORT               : Port SMTP (défaut : 587)
- * - SMTP_SECURE             : 'true' pour TLS implicite (port 465), 'false' pour STARTTLS (défaut : true si port 465)
- * - SMTP_USER               : Utilisateur / courriel SMTP
- * - SMTP_PASS               : Mot de passe ou mot de passe d'application SMTP
- * - SMTP_FROM               : Expéditeur SMTP (défaut : SMTP_USER)
- * - LEAD_NOTIFICATION_EMAIL : Courriel de copie optionnel ajouté en plus des courtiers attitrés (par défaut aucun ; info@himalayacorp.com en repli s'il n'y a aucun courtier attitré)
- * - CRM_WEBHOOK_URL         : URL Webhook CRM (défaut : https://himalaya-prospection.vercel.app/api/cloud-sync)
+ * Vercel Serverless Function — Réception, Persistance Neon & Notification sécurisée des prospects Himalaya
+ * Routes : GET / POST / PATCH / DELETE /api/leads
  */
 
 const DEFAULT_AGENCY_EMAIL = 'info@himalayacorp.com';
 const DEFAULT_CRM_WEBHOOK = 'https://himalaya-prospection.vercel.app/api/cloud-sync';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const edgeLeadsStore = (globalThis.__himalayaEdgeLeads = globalThis.__himalayaEdgeLeads || []);
+const ALLOWED_STATUSES = new Set(['Nouveau', 'Contacté', 'Visite', 'Fermé']);
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -40,11 +30,50 @@ function isValidEmail(value) {
   return typeof value === 'string' && EMAIL_PATTERN.test(value.trim());
 }
 
+function normText(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 function isSmtpConfigured() {
   return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 }
 
-export function buildRecipients(lead, agencyEmailSetting = process.env.LEAD_NOTIFICATION_EMAIL) {
+function getLeadIpKey(req) {
+  const fwd = String(req?.headers?.['x-forwarded-for'] || '').split(',')[0].trim();
+  const rawIp = fwd || req?.socket?.remoteAddress || 'unknown';
+  return `lead_ip:${createHash('sha256').update(rawIp).digest('hex').slice(0, 16)}`;
+}
+
+async function checkAndRecordLeadRateLimit(sql, ipKey) {
+  const rows = await sql`
+    INSERT INTO portal_login_attempts (ip_key, fail_count, locked_until, updated_at)
+    VALUES (${ipKey}, 1, NULL, NOW())
+    ON CONFLICT (ip_key) DO UPDATE SET
+      fail_count = CASE
+        WHEN portal_login_attempts.updated_at < NOW() - INTERVAL '15 minutes' THEN 1
+        ELSE portal_login_attempts.fail_count + 1
+      END,
+      locked_until = CASE
+        WHEN (
+          CASE
+            WHEN portal_login_attempts.updated_at < NOW() - INTERVAL '15 minutes' THEN 1
+            ELSE portal_login_attempts.fail_count + 1
+          END
+        ) > 12 THEN NOW() + INTERVAL '15 minutes'
+        ELSE NULL
+      END,
+      updated_at = NOW()
+    RETURNING fail_count, locked_until
+  `;
+  const row = rows[0];
+  return Boolean(row?.locked_until && new Date(row.locked_until) > new Date());
+}
+
+export function buildRecipients(lead, agencyEmailSetting = process.env.LEAD_NOTIFICATION_EMAIL, allowedEmails = null) {
   const candidates = [];
   if (Array.isArray(lead?.broker_emails)) {
     candidates.push(...lead.broker_emails);
@@ -64,6 +93,7 @@ export function buildRecipients(lead, agencyEmailSetting = process.env.LEAD_NOTI
     if (!isValidEmail(raw)) continue;
     const addr = raw.trim();
     const key = addr.toLowerCase();
+    if (allowedEmails && !allowedEmails.has(key)) continue;
     if (!seen.has(key)) {
       seen.add(key);
       recipients.push(addr);
@@ -109,7 +139,7 @@ function buildEmailText(leadData) {
   if (leadData.franchiseName) lines.push(`Franchise / Bannière : ${leadData.franchiseName}`);
   lines.push(`Courtier(s) attitré(s) : ${leadData.broker}`);
   if (leadData.propertyTitle || leadData.mlsNumber) {
-    lines.push(`Dossier / Propriété : ${leadData.propertyTitle || ''} ${leadData.mlsNumber ? `(Centris #${leadData.mlsNumber})` : ''}`.trim());
+    lines.push(`Dossier / Propriété : ${leadData.propertyTitle || ''} ${leadData.mlsNumber ? `(Réf. #${leadData.mlsNumber})` : ''}`.trim());
   }
   if (leadData.message) {
     lines.push('', 'Détails :', leadData.message);
@@ -145,7 +175,7 @@ function buildEmailHtml(leadData) {
       </tr>`);
   }
   if (leadData.propertyTitle || leadData.mlsNumber) {
-    const propertyText = `${leadData.propertyTitle || ''} ${leadData.mlsNumber ? `(Centris #${leadData.mlsNumber})` : ''}`.trim();
+    const propertyText = `${leadData.propertyTitle || ''} ${leadData.mlsNumber ? `(Réf. #${leadData.mlsNumber})` : ''}`.trim();
     optionalRows.push(`
       <tr>
         <td style="padding: 8px 0; color: #8a8a94;">Dossier / Propriété :</td>
@@ -197,7 +227,7 @@ function buildEmailHtml(leadData) {
         }
       </div>
       <div style="background: #050506; padding: 14px 24px; font-size: 12px; color: #8a8a94; border-top: 1px solid rgba(255,255,255,0.08);">
-        Reçu le ${escapeHtml(formatQuebecTimestamp(leadData.timestamp))} &bull; Portail Web Immobilier Himalaya 2.0
+        Reçu le ${escapeHtml(formatQuebecTimestamp(leadData.timestamp))} &bull; Portail Web Immobilier Himalaya
       </div>
     </div>
   `;
@@ -300,153 +330,279 @@ async function dispatchEmailNotification(mailPayload) {
     return {
       sent: false,
       provider: 'none',
-      error: 'Aucun fournisseur courriel configuré sur Vercel (RESEND_API_KEY ou SMTP_HOST/SMTP_USER/SMTP_PASS).'
+      error: 'Aucun fournisseur courriel configuré sur Vercel (RESEND_API_KEY ou SMTP).'
     };
   }
 
   return { sent: false, provider: lastResult.provider, error: lastResult.error };
 }
 
+function brokerOwnsLeadRow(row, broker) {
+  if (!broker) return false;
+  if (broker.role === 'admin') return true;
+  if (row.broker_id && row.broker_id === broker.id) return true;
+  const bEmail = String(broker.email || '').toLowerCase().trim();
+  const emails = Array.isArray(row.broker_emails_json) ? row.broker_emails_json.map(e => String(e).toLowerCase()) : [];
+  if (bEmail && emails.includes(bEmail)) return true;
+
+  const target = normText(broker.name);
+  const parts = target.split(/\s+/).filter(Boolean);
+  const last = parts[parts.length - 1] || target;
+  const assigned = normText(row.assigned_broker);
+  return Boolean(assigned && target && (assigned.includes(target) || assigned.includes(last)));
+}
+
+function mapLeadRow(row) {
+  return {
+    id: row.id,
+    source: row.source,
+    type: row.lead_type || 'WEB',
+    fullName: row.full_name,
+    name: row.full_name,
+    email: row.email,
+    phone: row.phone,
+    city: row.city,
+    franchise_name: row.franchise_name,
+    property_title: row.property_title,
+    dealTitle: row.property_title,
+    mls_number: row.mls_number,
+    message: row.message,
+    assigned_broker: row.assigned_broker,
+    broker_id: row.broker_id,
+    broker_emails: Array.isArray(row.broker_emails_json) ? row.broker_emails_json : [],
+    status: row.status || 'Nouveau',
+    notes: row.notes || '',
+    created_at: row.created_at,
+    updated_at: row.updated_at
+  };
+}
+
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
-  if (req.method === 'GET') {
-    const resendReady = Boolean(process.env.RESEND_API_KEY);
-    const smtpReady = isSmtpConfigured();
-
-    return res.status(200).json({
-      status: 'ok',
-      service: 'Himalaya Website 2.0 — Lead Dispatch & Cloud Sync Gateway',
-      channels: {
-        resend_email: resendReady,
-        smtp_email: smtpReady,
-        email_ready: resendReady || smtpReady,
-        crm_cloud_bridge: true,
-        stored_leads_count: edgeLeadsStore.length
-      },
-      leads: edgeLeadsStore.slice(0, 100)
-    });
-  }
-
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
-  }
-
   try {
-    const lead = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-    const timestamp = lead.created_at || new Date().toISOString();
-    const leadId = lead.id || `WEB-${Date.now()}`;
-    const sourceLabel = lead.source || lead.type || 'Portail Web Himalaya';
-    const fullName = lead.name || lead.fullName || 'Visiteur Web';
-    const email = lead.email || 'Non renseigné';
-    const phone = lead.phone || 'Non renseigné';
-    const city = lead.city || null;
-    const franchiseName = lead.franchise_name || null;
-    const broker = lead.assigned_broker || lead.broker || 'Direction Himalaya (Montréal)';
-    const propertyTitle = lead.property_title || lead.deal_title || null;
-    const mlsNumber = lead.mls_number || lead.centris_number || null;
-    const message = lead.message || lead.notes || '';
-    const recipients = buildRecipients(lead);
+    const sql = await ensurePortalSchema();
 
-    const normalizedLead = {
-      ...lead,
-      id: leadId,
-      created_at: timestamp,
-      source: sourceLabel,
-      name: fullName,
-      email,
-      phone,
-      city,
-      franchise_name: franchiseName,
-      assigned_broker: broker,
-      broker_emails: recipients,
-      property_title: propertyTitle,
-      mls_number: mlsNumber,
-      message,
-      origin: 'himalaya-website-vercel'
-    };
+    if (req.method === 'GET') {
+      const broker = await getAuthenticatedBroker(req, sql);
+      if (!broker) {
+        return res.status(200).json({
+          ok: true,
+          status: 'ok',
+          service: 'Himalaya Website 2.0 — Lead Gateway'
+        });
+      }
 
-    const existingIdx = edgeLeadsStore.findIndex((l) => l.id === leadId);
-    if (existingIdx !== -1) {
-      edgeLeadsStore[existingIdx] = normalizedLead;
-    } else {
-      edgeLeadsStore.unshift(normalizedLead);
-      if (edgeLeadsStore.length > 200) edgeLeadsStore.length = 200;
+      const rows = await sql`
+        SELECT * FROM portal_web_leads
+        ORDER BY created_at DESC
+        LIMIT 250
+      `;
+      const visible = rows.filter(r => brokerOwnsLeadRow(r, broker)).map(mapLeadRow);
+      return res.status(200).json({ ok: true, leads: visible });
     }
 
-    const deliveryResults = {
-      lead_id: leadId,
-      timestamp,
-      email_sent: false,
-      email_provider: 'none',
-      email_recipients: recipients,
-      email_error: null,
-      webhook_forwarded: false
-    };
+    if (req.method === 'POST') {
+      const lead = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
 
-    // 1. Pont automatique vers Himalaya Prospection Cloud (et tout webhook configuré)
-    const webhookUrl =
-      process.env.CRM_WEBHOOK_URL ||
-      process.env.PROSPECTION_REMOTE_URL ||
-      DEFAULT_CRM_WEBHOOK;
+      // Honeypot anti-robot
+      if (String(lead.website_hp || lead.hp_field || '').trim()) {
+        return res.status(200).json({ ok: true, lead_id: 'filtered', email_sent: false });
+      }
 
-    try {
-      const whRes = await fetch(webhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'ingest_web_lead',
-          lead: normalizedLead
-        })
+      const ipKey = getLeadIpKey(req);
+      if (await checkAndRecordLeadRateLimit(sql, ipKey)) {
+        return res.status(429).json({
+          ok: false,
+          error: 'Trop de requêtes envoyées récemment. Veuillez patienter quelques minutes.'
+        });
+      }
+
+      const activeBrokers = await sql`
+        SELECT id, name, email FROM portal_brokers WHERE active = TRUE
+      `;
+      const allowedEmails = new Set([DEFAULT_AGENCY_EMAIL.toLowerCase()]);
+      for (const b of activeBrokers) {
+        if (isValidEmail(b.email)) allowedEmails.add(String(b.email).trim().toLowerCase());
+      }
+      const extraEnv = String(process.env.LEAD_NOTIFICATION_EMAIL || '').trim();
+      if (extraEnv && extraEnv.toLowerCase() !== 'none' && extraEnv.toLowerCase() !== 'false') {
+        for (const addr of extraEnv.split(/[,;]/)) {
+          if (isValidEmail(addr)) allowedEmails.add(addr.trim().toLowerCase());
+        }
+      }
+
+      const timestamp = lead.created_at || new Date().toISOString();
+      const leadId = String(lead.id || `WEB-${Date.now()}`).slice(0, 80);
+      const sourceLabel = String(lead.source || lead.type || 'Portail Web Himalaya').slice(0, 120);
+      const leadType = String(lead.type || lead.source || 'WEB').slice(0, 40);
+      const fullName = String(lead.name || lead.fullName || 'Visiteur Web').slice(0, 160);
+      const email = String(lead.email || '').slice(0, 180);
+      const phone = String(lead.phone || '').slice(0, 60);
+      const city = String(lead.city || '').slice(0, 120);
+      const franchiseName = String(lead.franchise_name || '').slice(0, 120);
+      const brokerLabel = String(lead.assigned_broker || lead.broker || 'Direction Himalaya (Montréal)').slice(0, 160);
+      const propertyTitle = String(lead.property_title || lead.deal_title || '').slice(0, 220);
+      const mlsNumber = String(lead.mls_number || lead.centris_number || '').slice(0, 60);
+      const message = String(lead.message || lead.notes || '').slice(0, 4000);
+
+      const recipients = buildRecipients(lead, process.env.LEAD_NOTIFICATION_EMAIL, allowedEmails);
+
+      // Associer le prospect au courtier dans Neon
+      const recipientSet = new Set(recipients.map(r => r.toLowerCase()));
+      const normBroker = normText(brokerLabel);
+      const matchedBroker = activeBrokers.find(
+        b =>
+          (b.email && recipientSet.has(String(b.email).toLowerCase())) ||
+          (normBroker && normText(b.name) && normBroker.includes(normText(b.name)))
+      );
+      const matchedBrokerId = matchedBroker?.id || '';
+
+      await sql`
+        INSERT INTO portal_web_leads (
+          id, source, lead_type, full_name, email, phone, city, franchise_name,
+          property_title, mls_number, message, assigned_broker, broker_id,
+          broker_emails_json, status, notes, created_at, updated_at
+        )
+        VALUES (
+          ${leadId}, ${sourceLabel}, ${leadType}, ${fullName}, ${email}, ${phone}, ${city}, ${franchiseName},
+          ${propertyTitle}, ${mlsNumber}, ${message}, ${brokerLabel}, ${matchedBrokerId},
+          ${JSON.stringify(recipients)}::jsonb, 'Nouveau', '', ${timestamp}::timestamptz, NOW()
+        )
+        ON CONFLICT (id) DO NOTHING
+      `;
+
+      const normalizedLead = {
+        ...lead,
+        id: leadId,
+        created_at: timestamp,
+        source: sourceLabel,
+        name: fullName,
+        email: email || 'Non renseigné',
+        phone: phone || 'Non renseigné',
+        city: city || null,
+        franchise_name: franchiseName || null,
+        assigned_broker: brokerLabel,
+        broker_emails: recipients,
+        property_title: propertyTitle || null,
+        mls_number: mlsNumber || null,
+        message,
+        origin: 'himalaya-website-vercel'
+      };
+
+      const deliveryResults = {
+        lead_id: leadId,
+        timestamp,
+        email_sent: false,
+        email_provider: 'none',
+        email_recipients: recipients,
+        email_error: null,
+        webhook_forwarded: false
+      };
+
+      // 1. Pont automatique vers Himalaya Prospection Cloud
+      const webhookUrl =
+        process.env.CRM_WEBHOOK_URL ||
+        process.env.PROSPECTION_REMOTE_URL ||
+        DEFAULT_CRM_WEBHOOK;
+
+      try {
+        const whRes = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'ingest_web_lead',
+            lead: normalizedLead
+          }),
+          signal: AbortSignal.timeout(5000)
+        });
+        deliveryResults.webhook_forwarded = whRes.ok;
+      } catch {
+        deliveryResults.webhook_forwarded = false;
+      }
+
+      // 2. Notification courriel HTML aux courtiers attitrés (liste blanche validée)
+      const mailData = {
+        leadId,
+        timestamp,
+        sourceLabel,
+        subject: lead.subject || null,
+        fullName,
+        email: email || 'Non renseigné',
+        phone: phone || 'Non renseigné',
+        city: city || null,
+        franchiseName: franchiseName || null,
+        broker: brokerLabel,
+        propertyTitle: propertyTitle || null,
+        mlsNumber: mlsNumber || null,
+        message
+      };
+
+      const emailOutcome = await dispatchEmailNotification({
+        to: recipients,
+        replyTo: isValidEmail(email) ? sanitizeHeader(email) : undefined,
+        subject: buildEmailSubject(mailData),
+        html: buildEmailHtml(mailData),
+        text: buildEmailText(mailData)
       });
-      deliveryResults.webhook_forwarded = whRes.ok;
-    } catch {
-      deliveryResults.webhook_forwarded = false;
+
+      deliveryResults.email_sent = emailOutcome.sent;
+      deliveryResults.email_provider = emailOutcome.provider;
+      deliveryResults.email_error = emailOutcome.error;
+
+      return res.status(200).json({
+        ok: true,
+        ...deliveryResults
+      });
     }
 
-    // 2. Notification courriel HTML aux courtiers attitrés (+ copie agence) via Resend ou SMTP
-    const mailData = {
-      leadId,
-      timestamp,
-      sourceLabel,
-      subject: lead.subject || null,
-      fullName,
-      email,
-      phone,
-      city,
-      franchiseName,
-      broker,
-      propertyTitle,
-      mlsNumber,
-      message
-    };
+    // PATCH & DELETE exigent une session courtier authentifiée
+    const broker = await getAuthenticatedBroker(req, sql);
+    if (!broker) {
+      return res.status(401).json({ ok: false, error: 'Connexion courtier requise.' });
+    }
 
-    const emailOutcome = await dispatchEmailNotification({
-      to: recipients,
-      replyTo: isValidEmail(email) ? sanitizeHeader(email) : undefined,
-      subject: buildEmailSubject(mailData),
-      html: buildEmailHtml(mailData),
-      text: buildEmailText(mailData)
-    });
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    const id = String(req.query?.id || body.id || '').trim();
+    if (!id) {
+      return res.status(400).json({ ok: false, error: 'Identifiant du prospect requis.' });
+    }
 
-    deliveryResults.email_sent = emailOutcome.sent;
-    deliveryResults.email_provider = emailOutcome.provider;
-    deliveryResults.email_error = emailOutcome.error;
+    const existingRows = await sql`SELECT * FROM portal_web_leads WHERE id = ${id} LIMIT 1`;
+    if (existingRows.length === 0) {
+      return res.status(404).json({ ok: false, error: 'Prospect introuvable.' });
+    }
+    const existing = existingRows[0];
+    if (!brokerOwnsLeadRow(existing, broker)) {
+      return res.status(403).json({ ok: false, error: 'Accès refusé à ce prospect.' });
+    }
 
-    return res.status(200).json({
-      ok: true,
-      ...deliveryResults
-    });
+    if (req.method === 'PATCH') {
+      const nextStatus = ALLOWED_STATUSES.has(body.status) ? body.status : existing.status;
+      const nextNotes = body.notes !== undefined ? String(body.notes).slice(0, 2000) : existing.notes;
+      const updated = await sql`
+        UPDATE portal_web_leads
+        SET status = ${nextStatus}, notes = ${nextNotes}, updated_at = NOW()
+        WHERE id = ${id}
+        RETURNING *
+      `;
+      return res.status(200).json({ ok: true, lead: mapLeadRow(updated[0]) });
+    }
+
+    if (req.method === 'DELETE') {
+      await sql`DELETE FROM portal_web_leads WHERE id = ${id}`;
+      return res.status(200).json({ ok: true, deletedId: id });
+    }
+
+    return res.status(405).json({ ok: false, error: 'Method Not Allowed' });
   } catch (err) {
-    return res.status(400).json({
+    return res.status(500).json({
       ok: false,
-      error: err.message || 'Invalid payload'
+      error: err?.message || 'Erreur serveur prospects'
     });
   }
 }

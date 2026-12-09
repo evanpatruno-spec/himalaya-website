@@ -313,7 +313,7 @@ export default function BrokerDetailModal({ broker, deals = [], t, onClose, onSe
                         src={d.main_photo}
                         alt={pickLang(d, 'title', lang)}
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        onError={e => { e.target.src = 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80'; }}
+                        onError={e => { e.target.src = '/gx/portal/tile-private-listing.jpg'; }}
                       />
                       <span style={{
                         position: 'absolute', bottom: '8px', left: '10px',

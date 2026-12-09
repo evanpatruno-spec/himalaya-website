@@ -137,7 +137,7 @@ export default function NewsEventsView({
                   <img
                     src={news.image}
                     alt={pickLang(news, 'title', lang)}
-                    onError={e => { e.target.src = 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80'; }}
+                    onError={e => { e.target.src = '/gx/partage.jpg'; }}
                   />
                 </div>
                 <div style={{ fontSize: '0.73rem', color: 'var(--gold)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '6px' }}>
@@ -209,7 +209,7 @@ export default function NewsEventsView({
                   src={selectedNewsArticle.image}
                   alt={pickLang(selectedNewsArticle, 'title', lang)}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  onError={e => { e.target.src = 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80'; }}
+                  onError={e => { e.target.src = '/gx/partage.jpg'; }}
                 />
               </div>
 

@@ -276,3 +276,20 @@ export async function uploadPortalListingPhoto(file) {
     })
   });
 }
+
+export function fetchPortalLeads() {
+  return apiJson('/api/leads', { method: 'GET' });
+}
+
+export function updatePortalLead(payload) {
+  return apiJson('/api/leads', {
+    method: 'PATCH',
+    body: JSON.stringify(payload)
+  });
+}
+
+export function deletePortalLead(id) {
+  return apiJson(`/api/leads?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+}

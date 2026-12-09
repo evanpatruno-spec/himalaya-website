@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /espace-courtier
+Disallow: /zone-equipe
+Disallow: /api/
 
 Sitemap: https://www.himalayacorp.com/sitemap.xml

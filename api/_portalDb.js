@@ -475,6 +475,29 @@ export async function ensurePortalSchema() {
     `;
 
     await sql`
+      CREATE TABLE IF NOT EXISTS portal_web_leads (
+        id TEXT PRIMARY KEY,
+        source TEXT NOT NULL DEFAULT 'Portail Web Himalaya',
+        lead_type TEXT NOT NULL DEFAULT 'WEB',
+        full_name TEXT NOT NULL DEFAULT 'Visiteur Web',
+        email TEXT DEFAULT '',
+        phone TEXT DEFAULT '',
+        city TEXT DEFAULT '',
+        franchise_name TEXT DEFAULT '',
+        property_title TEXT DEFAULT '',
+        mls_number TEXT DEFAULT '',
+        message TEXT DEFAULT '',
+        assigned_broker TEXT DEFAULT '',
+        broker_id TEXT DEFAULT '',
+        broker_emails_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+        status TEXT NOT NULL DEFAULT 'Nouveau',
+        notes TEXT DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await sql`
       ALTER TABLE portal_brokers
       ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 1
     `;
@@ -544,6 +567,29 @@ export async function ensurePortalSchema() {
     `;
 
     await sql`
+      CREATE TABLE IF NOT EXISTS portal_web_leads (
+        id TEXT PRIMARY KEY,
+        source TEXT NOT NULL DEFAULT 'Portail Web Himalaya',
+        lead_type TEXT NOT NULL DEFAULT 'WEB',
+        full_name TEXT NOT NULL DEFAULT 'Visiteur Web',
+        email TEXT DEFAULT '',
+        phone TEXT DEFAULT '',
+        city TEXT DEFAULT '',
+        franchise_name TEXT DEFAULT '',
+        property_title TEXT DEFAULT '',
+        mls_number TEXT DEFAULT '',
+        message TEXT DEFAULT '',
+        assigned_broker TEXT DEFAULT '',
+        broker_id TEXT DEFAULT '',
+        broker_emails_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+        status TEXT NOT NULL DEFAULT 'Nouveau',
+        notes TEXT DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await sql`
       CREATE TABLE IF NOT EXISTS portal_academy_items (
         id TEXT PRIMARY KEY,
         kind TEXT NOT NULL DEFAULT 'sop',
@@ -554,6 +600,29 @@ export async function ensurePortalSchema() {
         read_time TEXT DEFAULT '5 min',
         summary TEXT DEFAULT '',
         content_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS portal_web_leads (
+        id TEXT PRIMARY KEY,
+        source TEXT NOT NULL DEFAULT 'Portail Web Himalaya',
+        lead_type TEXT NOT NULL DEFAULT 'WEB',
+        full_name TEXT NOT NULL DEFAULT 'Visiteur Web',
+        email TEXT DEFAULT '',
+        phone TEXT DEFAULT '',
+        city TEXT DEFAULT '',
+        franchise_name TEXT DEFAULT '',
+        property_title TEXT DEFAULT '',
+        mls_number TEXT DEFAULT '',
+        message TEXT DEFAULT '',
+        assigned_broker TEXT DEFAULT '',
+        broker_id TEXT DEFAULT '',
+        broker_emails_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+        status TEXT NOT NULL DEFAULT 'Nouveau',
+        notes TEXT DEFAULT '',
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
@@ -595,6 +664,29 @@ export async function ensurePortalSchema() {
         broker_photo TEXT DEFAULT '',
         lat DOUBLE PRECISION DEFAULT 45.5017,
         lng DOUBLE PRECISION DEFAULT -73.5673,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS portal_web_leads (
+        id TEXT PRIMARY KEY,
+        source TEXT NOT NULL DEFAULT 'Portail Web Himalaya',
+        lead_type TEXT NOT NULL DEFAULT 'WEB',
+        full_name TEXT NOT NULL DEFAULT 'Visiteur Web',
+        email TEXT DEFAULT '',
+        phone TEXT DEFAULT '',
+        city TEXT DEFAULT '',
+        franchise_name TEXT DEFAULT '',
+        property_title TEXT DEFAULT '',
+        mls_number TEXT DEFAULT '',
+        message TEXT DEFAULT '',
+        assigned_broker TEXT DEFAULT '',
+        broker_id TEXT DEFAULT '',
+        broker_emails_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+        status TEXT NOT NULL DEFAULT 'Nouveau',
+        notes TEXT DEFAULT '',
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )

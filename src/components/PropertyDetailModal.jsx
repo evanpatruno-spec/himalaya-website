@@ -17,7 +17,7 @@ import { getPropertyUrlPath } from '../utils/seoRouter';
 import { buildGoogleMapsUrl } from '../utils/mapLinks';
 import ChiffrierDealSimulator from './ChiffrierDealSimulator';
 
-const FALLBACK_IMG = 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=80';
+const FALLBACK_IMG = '/gx/portal/tile-private-listing.jpg';
 
 function parseLocaleNumber(raw) {
   if (!raw) return NaN;

@@ -50,7 +50,7 @@ export const HIMALAYA_AGENCIES = [
       }
     ],
     image: '/DATA/AGENCE/hb-caraibes-logo.png',
-    fallbackImage: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1000&q=80',
+    fallbackImage: '/gx/partage.jpg',
     badge: 'Partenaire International — Caraïbes',
     badge_en: 'International Partner — Caribbean',
     badge_es: 'Socio Internacional — Caribe',
@@ -635,7 +635,7 @@ export const SPECIALTIES_DATA = [
     subtitle_zh: '度假庄园、狩猎垂钓基地、露营地及户外酒庄',
     filterCategory: 'Pourvoirie',
     image: '/gx/01/specialite2.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=900&q=80'
+    fallbackImage: '/gx/portal/hero-waterfront.jpg'
   },
   {
     id: 'locationCommercial',
@@ -650,7 +650,7 @@ export const SPECIALTIES_DATA = [
     subtitle_zh: '临街商铺、写字楼、医疗诊所及商业空间出租',
     filterCategory: 'Location commercial',
     image: '/gx/01/specialite6.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80'
+    fallbackImage: '/gx/partage.jpg'
   },
   {
     id: 'franchise',
@@ -665,7 +665,7 @@ export const SPECIALTIES_DATA = [
     subtitle_zh: '成熟加盟连锁门店及品牌选址机会',
     filterCategory: 'Franchise',
     image: '/gx/01/specialite7.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80'
+    fallbackImage: '/gx/partage.jpg'
   },
   {
     id: 'terrain',
@@ -680,7 +680,7 @@ export const SPECIALTIES_DATA = [
     subtitle_zh: '商业开发土地、多户规划地块及成片土地',
     filterCategory: 'Terrain',
     image: '/gx/01/specialite5.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80'
+    fallbackImage: '/gx/portal/hero-waterfront.jpg'
   },
   {
     id: 'venteCommercial',
@@ -695,7 +695,7 @@ export const SPECIALTIES_DATA = [
     subtitle_zh: '商业楼宇、工业厂房、商铺与写字楼出售',
     filterCategory: 'Vente Commercial',
     image: '/gx/01/specialite1.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80'
+    fallbackImage: '/gx/portal/tile-private-listing.jpg'
   },
   {
     id: 'international',
@@ -710,7 +710,7 @@ export const SPECIALTIES_DATA = [
     subtitle_zh: '海外优质房地产项目与跨境投资物业',
     filterCategory: 'International',
     image: '/gx/01/specialite4.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=900&q=80'
+    fallbackImage: '/gx/portal/hero-waterfront.jpg'
   },
   {
     id: 'multilogement',
@@ -725,7 +725,7 @@ export const SPECIALTIES_DATA = [
     subtitle_zh: '多户公寓楼、投资联排物业及大型多户住宅开发项目',
     filterCategory: 'Multilogement',
     image: '/gx/01/specialite8.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=900&q=80'
+    fallbackImage: '/gx/portal/tile-private-listing.jpg'
   },
   {
     id: 'residentiel',
@@ -740,7 +740,7 @@ export const SPECIALTIES_DATA = [
     subtitle_zh: '高端住宅、精品洋房及尊享置业顾问',
     filterCategory: 'Résidentiel',
     image: '/gx/01/specialite3.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80'
+    fallbackImage: '/gx/portal/tile-private-listing.jpg'
   }
 ];
 

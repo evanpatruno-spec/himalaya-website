@@ -73,15 +73,20 @@ export function parseRouteFromLocation(deals = [], brokers = []) {
 
   const segments = pathname.split('/').filter(Boolean);
 
-  // 1. Route dédiée /proprietes/:mlsAndSlug
+  // 1. Route dédiée /proprietes/:mlsAndSlug (supporte aussi les codes avec tirets HM-OFF-...)
   if (segments[0] === 'proprietes' && segments[1]) {
     detectedPage = 'proprietes';
     const rawSeg = decodeURIComponent(segments[1]);
-    const mlsCandidate = rawSeg.split('-')[0].toLowerCase();
+    const rawLower = rawSeg.toLowerCase();
+    const mlsCandidate = rawLower.split('-')[0];
     foundDeal =
-      deals.find(d => String(d.mls_number).toLowerCase() === rawSeg.toLowerCase()) ||
+      deals.find(d => String(d.mls_number).toLowerCase() === rawLower) ||
+      deals.find(d => {
+        const mls = String(d.mls_number || '').toLowerCase();
+        return mls && rawLower.startsWith(`${mls}-`);
+      }) ||
       deals.find(d => String(d.mls_number).toLowerCase() === mlsCandidate) ||
-      deals.find(d => `${String(d.mls_number).toLowerCase()}-${slugifySegment(`${d.title || ''} ${d.city || ''}`)}` === rawSeg.toLowerCase());
+      deals.find(d => `${String(d.mls_number).toLowerCase()}-${slugifySegment(`${d.title || ''} ${d.city || ''}`)}` === rawLower);
   }
   // 2. Route dédiée /courtiers/:brokerSlug
   else if (segments[0] === 'courtiers' && segments[1]) {

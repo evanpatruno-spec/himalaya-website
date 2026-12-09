@@ -575,8 +575,15 @@ export default async function handler(req, res) {
   const apiKey = process.env.CENTRIS_API_KEY || '';
   const { odataRoot, propertyEndpoint } = resolveCentrisEndpoints(process.env.CENTRIS_API_URL);
 
-  // Permet aussi à un webhook Centris / CRM de pousser des inscriptions en POST
+  // Permet aussi à un webhook Centris / CRM authentifié de pousser des inscriptions en POST
   if (req.method === 'POST') {
+    const expectedSecret = process.env.CENTRIS_SYNC_WEBHOOK_SECRET || process.env.CENTRIS_API_KEY || '';
+    const authHeader = String(req.headers?.authorization || '').trim();
+    const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+    if (!expectedSecret || bearer !== expectedSecret) {
+      return res.status(401).json({ ok: false, error: 'Autorisation requise pour pousser des inscriptions.' });
+    }
+
     try {
       const payload = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
       const incoming = Array.isArray(payload.deals) ? payload.deals : Array.isArray(payload) ? payload : [];
